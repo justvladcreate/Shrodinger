@@ -67,10 +67,13 @@ namespace Shrodinger
                 return;
             }
 
+            FillPanel(Root);
+
             var appRoot = Root.Q<VisualElement>("app-root");
             if (appRoot != null)
             {
                 Root = appRoot;
+                FillPanel(Root);
             }
 
             Root.style.flexGrow = 1f;
@@ -176,6 +179,16 @@ namespace Shrodinger
         private static VisualTreeAsset LoadScreen(string name)
         {
             return Resources.Load<VisualTreeAsset>(name);
+        }
+
+        private static void FillPanel(VisualElement element)
+        {
+            element.style.position = Position.Absolute;
+            element.style.left = 0;
+            element.style.top = 0;
+            element.style.width = Length.Percent(100);
+            element.style.height = Length.Percent(100);
+            element.style.minHeight = Length.Percent(100);
         }
 
         private void ApplyFont()

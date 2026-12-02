@@ -28,11 +28,13 @@ namespace Shrodinger.Tests
         public IEnumerator AllScreensAreLoaded()
         {
             yield return null;
+            yield return null;
 
             var bootstrap = GameBootstrap.Instance;
             Assert.IsNotNull(bootstrap);
             Assert.IsNotNull(bootstrap.UI);
             Assert.IsNotNull(bootstrap.UI.Root);
+            Assert.IsNotNull(bootstrap.UI.Root.panel);
 
             foreach (var screenName in new[]
                      {
@@ -46,6 +48,10 @@ namespace Shrodinger.Tests
             {
                 Assert.IsNotNull(bootstrap.UI.Root.Q(screenName), screenName);
             }
+
+            var menu = bootstrap.UI.Root.Q("screen-menu");
+            Assert.Greater(menu.layout.height, 0f);
+            Assert.Greater(bootstrap.UI.Root.Q<Button>("play-button").worldBound.height, 0f);
         }
 
         [UnityTest]

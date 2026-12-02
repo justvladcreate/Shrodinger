@@ -21,6 +21,12 @@ namespace Shrodinger
             }
 
             Root.style.display = DisplayStyle.None;
+            Root.style.position = Position.Absolute;
+            Root.style.left = 0;
+            Root.style.top = 0;
+            Root.style.width = Length.Percent(100);
+            Root.style.height = Length.Percent(100);
+            Root.style.minHeight = Length.Percent(100);
         }
 
         public virtual void Show()
