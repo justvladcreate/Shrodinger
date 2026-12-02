@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <Style src="Screen_Pause.uss" />
-    <ui:VisualElement name="screen-pause" class="screen screen--overlay">
-        <ui:VisualElement class="dialog">
-            <ui:Label text="ПАУЗА" class="title title--compact" />
-            <ui:Label text="Эксперимент приостановлен." class="subtitle" />
-            <ui:VisualElement class="button-stack">
-                <ui:Button name="pause-resume-button" text="ПРОДОЛЖИТЬ" class="button button--primary" />
-                <ui:Button name="pause-restart-button" text="ЗАНОВО" class="button" />
-                <ui:Button name="pause-menu-button" text="В МЕНЮ" class="button button--ghost" />
+    <ui:VisualElement name="screen-pause" class="screen screen--overlay bunker-overlay">
+        <ui:VisualElement class="dialog bunker-panel">
+            <ui:Label text="ПАУЗА" class="title title--compact bunker-heading" />
+            <ui:VisualElement class="button-stack bunker-actions">
+                <ui:Button name="pause-resume-button" text="ПРОДОЛЖИТЬ" class="button button--primary bunker-button bunker-button--primary" />
+                <ui:Button name="pause-restart-button" text="ЗАНОВО" class="button bunker-button" />
+                <ui:Button name="pause-settings-button" text="НАСТРОЙКИ" class="button bunker-button" />
+                <ui:Button name="pause-menu-button" text="В МЕНЮ" class="button bunker-button" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

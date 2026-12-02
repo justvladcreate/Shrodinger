@@ -10,10 +10,10 @@ namespace Shrodinger
         public GamePhase Phase { get; private set; }
         public PlayerController ActivePlayer => activePlayer;
         public LevelRuntime CurrentLevel => level;
-        public int CloneCount => cloneCount;
+        public int CloneCount => original != null ? 1 : 0;
         public GameUI UI => ui;
 
-        private readonly List<PlayerController> chain = new List<PlayerController>();
+        private PlayerController original;
         private readonly Queue<DialogDefinition> dialogQueue = new Queue<DialogDefinition>();
 
         private GameUI ui;
@@ -23,7 +23,7 @@ namespace Shrodinger
         private CameraFollow cameraFollow;
         private AudioManager audioManager;
         private int levelIndex;
-        private int cloneCount;
+        private GamePhase settingsReturnPhase;
         private Vector2? testMoveInput;
         private bool dialogOpen;
         private float toastHideAt;
@@ -70,6 +70,8 @@ namespace Shrodinger
             ui.LevelRequested += StartLevel;
             ui.EditorRequested += ShowEditor;
             ui.DialogNextRequested += AdvanceDialog;
+            ui.SettingsRequested += ShowSettings;
+            ui.SettingsBackRequested += CloseSettings;
 
             input = new GameInput();
             input.PausePerformed += TogglePause;
@@ -92,7 +94,7 @@ namespace Shrodinger
             if (activePlayer != null)
             {
                 activePlayer.MoveInput = Phase == GamePhase.Playing
-                    ? (testMoveInput ?? input.Move)
+                    ? (testMoveInput ?? Vector2.ClampMagnitude(input.Move + ui.TouchMove, 1f))
                     : Vector2.zero;
             }
 
@@ -117,7 +119,7 @@ namespace Shrodinger
                 {
                     if (observer.CanSee(player.transform.position))
                     {
-                        OnSpotted(observer, player);
+                        OnSpotted(player);
                         return;
                     }
                 }
@@ -147,8 +149,6 @@ namespace Shrodinger
             Time.timeScale = 1f;
             testMoveInput = null;
             levelIndex = index;
-            cloneCount = 0;
-            chain.Clear();
             dialogQueue.Clear();
             dialogOpen = false;
             toastHideAt = 0f;
@@ -216,8 +216,41 @@ namespace Shrodinger
             audioManager?.PlayMenuMusic();
         }
 
+        private void ShowSettings()
+        {
+            if (Phase != GamePhase.Menu && Phase != GamePhase.Paused)
+            {
+                return;
+            }
+
+            settingsReturnPhase = Phase;
+            Phase = GamePhase.Settings;
+            ui.ShowSettings();
+        }
+
+        private void CloseSettings()
+        {
+            if (Phase != GamePhase.Settings)
+            {
+                return;
+            }
+
+            PlayerPrefs.Save();
+            Phase = settingsReturnPhase;
+            if (Phase == GamePhase.Paused)
+                ui.ShowPause();
+            else
+                ui.ShowMenu();
+        }
+
         public void TogglePause()
         {
+            if (Phase == GamePhase.Settings)
+            {
+                CloseSettings();
+                return;
+            }
+
             if (Phase == GamePhase.Playing)
             {
                 Phase = GamePhase.Paused;
@@ -241,7 +274,7 @@ namespace Shrodinger
 
         public void RestartCurrentLevel()
         {
-            if (Phase == GamePhase.Menu || Phase == GamePhase.LevelSelect || Phase == GamePhase.Editor)
+            if (Phase == GamePhase.Menu || Phase == GamePhase.LevelSelect || Phase == GamePhase.Editor || Phase == GamePhase.Settings)
             {
                 return;
             }
@@ -404,28 +437,23 @@ namespace Shrodinger
             player.DoorTouched += OnDoorTouched;
         }
 
-        private void OnWallTouched(PlayerController player)
+        private void OnWallTouched(PlayerController player, Collider2D wall)
         {
-            if (Phase != GamePhase.Playing || player == null || player != activePlayer)
+            if (Phase != GamePhase.Playing || player != activePlayer || original != null)
             {
                 return;
             }
 
-            var clone = level.SpawnClone(player.transform.position);
+            var clone = level.SpawnClone(player.Body.position);
+            clone.PhaseThrough(wall);
             HookPlayer(clone);
-            chain.Add(player);
+            original = player;
             player.Freeze();
             activePlayer = clone;
             activePlayer.SetControlled(true);
-            cloneCount++;
-
-            if (cameraFollow != null)
-            {
-                cameraFollow.SetTarget(activePlayer.transform);
-            }
-
+            cameraFollow?.SetTarget(activePlayer.transform);
             audioManager?.PlayCloneSpawn();
-            ui.SetCloneCount(cloneCount);
+            ui.SetCloneCount(CloneCount);
         }
 
         private void OnGoalReached(PlayerController player)
@@ -473,68 +501,30 @@ namespace Shrodinger
                 return;
             }
 
-            if (!player.IsClone)
+            if (original == null)
             {
                 OnHazardTouched(player);
                 return;
             }
 
-            level.RemovePlayer(player);
+            CollapseTo(original);
             audioManager?.PlayCloneLost();
-            ShowToast("Этот клон покинул границы вселенной этой реальности");
-
-            if (chain.Count == 0)
-            {
-                activePlayer = null;
-                Phase = GamePhase.Lost;
-                Time.timeScale = 0f;
-                ui.ShowLose();
-                return;
-            }
-
-            var previous = chain[chain.Count - 1];
-            chain.RemoveAt(chain.Count - 1);
-            previous.ReviveAsActive();
-            activePlayer = previous;
-            activePlayer.SetControlled(true);
-
-            if (cameraFollow != null)
-            {
-                cameraFollow.SetTarget(activePlayer.transform);
-            }
+            ShowToast("Клон покинул границы уровня. Управление вернулось к основе.");
         }
 
         private void OnEntanglementEntered(PlayerController player)
         {
-            if (suppressFields || Phase != GamePhase.Playing || player != activePlayer || !player.IsClone)
+            if (suppressFields || Phase != GamePhase.Playing || player != activePlayer || original == null)
             {
                 return;
             }
 
-            var firstClone = level.FirstClone;
-            if (firstClone == null)
-            {
-                return;
-            }
-
-            level.RemovePlayersExcept(firstClone);
-            chain.Clear();
-            firstClone.ReviveAsActive();
-            activePlayer = firstClone;
-            activePlayer.SetControlled(true);
-            cloneCount = 0;
-            ui.SetCloneCount(0);
-
-            if (cameraFollow != null)
-            {
-                cameraFollow.SetTarget(activePlayer.transform);
-            }
-
+            CollapseTo(player);
             audioManager?.PlayCloneLost();
-            ShowToast("Поле запутанности: возврат к первому клону");
+            ShowToast("Поле запутанности схлопнуло пару. Можно снова распасться.");
         }
 
-        private void OnSpotted(Observer observer, PlayerController spotted)
+        private void OnSpotted(PlayerController spotted)
         {
             if (Phase != GamePhase.Playing || spotted == null)
             {
@@ -546,28 +536,28 @@ namespace Shrodinger
                 currentObserver.Consume();
             }
 
-            level.RemovePlayersExcept(spotted);
-            chain.Clear();
-            spotted.ReviveAsActive();
-            activePlayer = spotted;
-            activePlayer.SetControlled(true);
-            cloneCount = 0;
-            dialogQueue.Clear();
-            dialogOpen = false;
-            ui.SetCloneCount(0);
-
-            if (cameraFollow != null)
+            if (original != null)
             {
-                cameraFollow.SetTarget(activePlayer.transform);
+                CollapseTo(spotted);
             }
 
             audioManager?.PlaySpotted();
-            ShowToast("НАС ЗАМЕТИЛИ. Суперпозиция разрушена.");
+            ShowToast("Наблюдатель зафиксировал замеченное тело.");
+        }
+
+        private void CollapseTo(PlayerController survivor)
+        {
+            level.RemovePlayersExcept(survivor);
+            original = null;
+            survivor.ReviveAsActive();
+            activePlayer = survivor;
+            cameraFollow?.SetTarget(activePlayer.transform);
+            ui.SetCloneCount(CloneCount);
         }
 
         private void OnDialogTriggered(DialogDefinition definition)
         {
-            if (suppressDialogs)
+            if (suppressDialogs || PlayerPrefs.HasKey(definition.SeenKey))
             {
                 return;
             }
@@ -586,6 +576,8 @@ namespace Shrodinger
 
         private void OpenDialog(DialogDefinition definition)
         {
+            PlayerPrefs.SetInt(definition.SeenKey, 1);
+            PlayerPrefs.Save();
             dialogOpen = true;
             Phase = GamePhase.Dialog;
             Time.timeScale = 0f;
@@ -602,7 +594,7 @@ namespace Shrodinger
 
             if (dialogQueue.Count > 0)
             {
-                ui.ShowDialog(dialogQueue.Dequeue());
+                OpenDialog(dialogQueue.Dequeue());
                 return;
             }
 
@@ -636,7 +628,7 @@ namespace Shrodinger
             }
 
             activePlayer = null;
-            chain.Clear();
+            original = null;
         }
     }
 }

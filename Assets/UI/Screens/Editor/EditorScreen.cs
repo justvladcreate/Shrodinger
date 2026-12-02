@@ -8,8 +8,8 @@ namespace Shrodinger
 {
     public sealed class EditorScreen : ScreenBase
     {
-        private const float CanvasWidth = 960f;
-        private const float CanvasHeight = 540f;
+        private float CanvasWidth => Mathf.Max(1f, canvas.contentRect.width);
+        private float CanvasHeight => Mathf.Max(1f, canvas.contentRect.height);
 
         private enum Tool
         {
@@ -131,6 +131,21 @@ namespace Shrodinger
             canvas?.RegisterCallback<PointerMoveEvent>(OnCanvasPointerMove);
             canvas?.RegisterCallback<PointerUpEvent>(OnCanvasPointerUp);
 
+            canvas.RegisterCallback<GeometryChangedEvent>(evt =>
+            {
+                if (evt.newRect.size != evt.oldRect.size && evt.newRect.width > 0f)
+                    RebuildCanvas();
+            });
+            var screen = Root.Q("screen-editor");
+            void SelectPane(string pane)
+            {
+                foreach (var name in new[] { "tools", "map", "properties" })
+                    screen.EnableInClassList("show-" + name, pane == name);
+            }
+            SelectPane("map");
+            Bind("tab-tools", () => SelectPane("tools"));
+            Bind("tab-map", () => SelectPane("map"));
+            Bind("tab-properties", () => SelectPane("properties"));
             BuildTools();
         }
 
@@ -178,7 +193,7 @@ namespace Shrodinger
             AddTool("СТЕНА", Tool.Wall);
             AddTool("ЦЕЛЬ", Tool.Goal);
             AddTool("ОПАСНО", Tool.Hazard);
-            AddTool("НАБЛЮД", Tool.Observer);
+            AddTool("ПАТРУЛЬ", Tool.Observer);
             AddTool("ПОЛЕ", Tool.Field);
             AddTool("КНОПКА", Tool.Switch);
             AddTool("ПЛИТА", Tool.Plate);
@@ -190,6 +205,12 @@ namespace Shrodinger
             var button = new Button(() =>
             {
                 tool = value;
+                foreach (var item in toolContainer.Children())
+                    item.EnableInClassList("button--primary", Equals(item.userData, value));
+                var screen = Root.Q("screen-editor");
+                screen.RemoveFromClassList("show-tools");
+                screen.RemoveFromClassList("show-properties");
+                screen.AddToClassList("show-map");
                 SetStatus($"ИНСТРУМЕНТ: {label}");
             })
             {
@@ -197,6 +218,8 @@ namespace Shrodinger
             };
             button.AddToClassList("button");
             button.AddToClassList("editor__tool");
+            button.userData = value;
+            button.EnableInClassList("button--primary", tool == value);
             toolContainer.Add(button);
         }
 
@@ -216,7 +239,7 @@ namespace Shrodinger
                     text = $"{i + 1:00}  {LevelRepository.Get(i).Name}"
                 };
                 button.AddToClassList("button");
-                button.AddToClassList("editor__tool");
+                button.AddToClassList("editor__level-entry");
                 if (i == selectedIndex)
                 {
                     button.AddToClassList("button--primary");

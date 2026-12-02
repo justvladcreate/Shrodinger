@@ -1,18 +1,53 @@
-.dialog--story {
-    width: 920px;
-    min-height: 420px;
-    align-items: flex-start;
+.screen--dialog {
+    justify-content: flex-end;
+    padding-bottom: 5%;
+}
+
+.dialog--story.bunker-panel {
+    width: 1100px;
+    flex-direction: row;
+    align-items: flex-end;
+    padding-top: 40px;
+    padding-bottom: 36px;
+}
+
+.dialog__portrait {
+    width: 230px;
+    max-width: 33%;
+    height: 300px;
+    flex-shrink: 0;
+    margin-right: 24px;
+}
+
+.dialog__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.dialog__speaker {
+    color: rgb(244, 202, 119);
+    -unity-text-align: middle-left;
+    white-space: normal;
+    margin-bottom: 8px;
 }
 
 .dialog__text {
-    color: rgb(226, 232, 240);
+    color: rgb(243, 232, 210);
     font-size: 30px;
     white-space: normal;
-    margin-top: 18px;
-    margin-bottom: 28px;
+    margin-bottom: 20px;
 }
 
 .dialog__next {
-    width: 320px;
+    width: 250px;
+    max-width: 100%;
     align-self: flex-end;
 }
+
+
+.dialog--story.bunker-panel { align-items: center; padding: 30px 38px; width: 1210px; }
+.dialog__portrait { width: 245px; height: 245px; max-width: 30%; background-color: rgb(46,57,62); border-bottom-width: 4px; border-bottom-color: rgb(88,209,196); }
+.dialog__speaker { font-size: 21px; }
+.dialog__body { flex-basis: 0; }
+

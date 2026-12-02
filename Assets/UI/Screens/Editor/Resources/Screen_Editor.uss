@@ -196,3 +196,30 @@
     white-space: normal;
     margin-bottom: 8px;
 }
+
+
+.editor { background-color: rgb(18,24,27); }
+.editor__top { height: auto; min-height: 74px; flex-wrap: wrap; padding: 8px 16px; background-color: rgb(33,41,44); }
+.editor__body { min-height: 0; overflow: hidden; }
+.editor__name { width: 250px; max-width: 36%; }
+.editor__sidebar, .editor__properties { width: 290px; min-width: 0; padding: 12px; background-color: rgb(30,38,41); }
+.editor__section, .editor__status { color: rgb(245,195,100); }
+.editor__help { color: rgb(198,207,204); }
+.editor .button { color: rgb(239,241,231); background-color: rgb(48,59,61); border-color: rgb(74,85,85); border-radius: 3px; white-space: normal; font-size: 17px; min-height: 44px; padding: 4px 8px; margin: 3px; }
+.editor .button--primary, .editor .button:focus { background-color: rgb(246,192,91); color: rgb(27,31,32); }
+.editor__row .button { flex-basis: 0; min-width: 0; }
+.editor__tool { width: 45%; }
+.editor__level-entry { align-self: stretch; -unity-text-align: middle-left; }
+.editor__canvas-wrap { min-width: 0; overflow: hidden; background-color: rgb(15,21,23); }
+.editor__canvas { width: 94%; height: 90%; overflow: hidden; }
+.editor__field { min-height: 34px; }
+.editor .unity-base-field__label { color: rgb(233,236,227); min-width: 80px; width: 45%; font-size: 16px; }
+.editor .unity-base-text-field__input { background-color: rgb(19,24,25); color: rgb(253,247,226); font-size: 18px; }
+.editor-tabs { display: none; }
+.compact .editor-tabs { display: flex; flex-direction: row; }
+.compact .editor-tabs .button { flex-grow: 1; }
+.compact .editor__sidebar, .compact .editor__properties, .compact .editor__canvas-wrap { display: none; }
+.compact .show-tools .editor__sidebar, .compact .show-properties .editor__properties, .compact .show-map .editor__canvas-wrap { display: flex; width: 100%; }
+
+
+.show-tools #tab-tools, .show-map #tab-map, .show-properties #tab-properties { border-bottom-color: rgb(248,192,87); border-bottom-width: 3px; }

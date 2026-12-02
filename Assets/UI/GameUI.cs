@@ -19,14 +19,18 @@ namespace Shrodinger
         public event Action<int> LevelRequested;
         public event Action EditorRequested;
         public event Action DialogNextRequested;
+        public event Action SettingsRequested;
+        public event Action SettingsBackRequested;
 
         public VisualElement Root { get; private set; }
         public EditorScreen Editor => editor;
+        public Vector2 TouchMove => hud.TouchMove;
 
         private MenuScreen menu;
         private LevelSelectScreen levelSelect;
         private HudScreen hud;
         private PauseScreen pause;
+        private SettingsScreen settingsScreen;
         private LoseScreen lose;
         private TransitionScreen transition;
         private DialogScreen dialog;
@@ -83,11 +87,14 @@ namespace Shrodinger
             }
 
             Root.style.flexGrow = 1f;
+            Root.RegisterCallback<GeometryChangedEvent>(evt =>
+                Root.EnableInClassList("compact", evt.newRect.width < 1150f));
 
             menu = new MenuScreen(
                 LoadScreen("Screen_Menu"),
                 () => PlayRequested?.Invoke(),
                 () => EditorRequested?.Invoke(),
+                () => SettingsRequested?.Invoke(),
                 () => QuitRequested?.Invoke());
             levelSelect = new LevelSelectScreen(
                 LoadScreen("Screen_LevelSelect"),
@@ -101,7 +108,11 @@ namespace Shrodinger
                 LoadScreen("Screen_Pause"),
                 () => ResumeRequested?.Invoke(),
                 () => RestartRequested?.Invoke(),
+                () => SettingsRequested?.Invoke(),
                 () => MenuRequested?.Invoke());
+            settingsScreen = new SettingsScreen(
+                LoadScreen("Screen_Settings"),
+                () => SettingsBackRequested?.Invoke());
             lose = new LoseScreen(
                 LoadScreen("Screen_Lose"),
                 () => RestartRequested?.Invoke(),
@@ -123,13 +134,18 @@ namespace Shrodinger
             Root.Add(levelSelect.Root);
             Root.Add(hud.Root);
             Root.Add(pause.Root);
+            Root.Add(settingsScreen.Root);
             Root.Add(lose.Root);
             Root.Add(transition.Root);
             Root.Add(dialog.Root);
             Root.Add(editor.Root);
 
             Root.RegisterCallback<PointerDownEvent>(
-                _ => AudioManager.Instance?.PlayClick(),
+                evt =>
+                {
+                    if (evt.target is VisualElement element && (element is Button || element.GetFirstAncestorOfType<Button>() != null))
+                        AudioManager.Instance?.PlayClick();
+                },
                 TrickleDown.TrickleDown);
 
             ApplyFont();
@@ -154,8 +170,17 @@ namespace Shrodinger
             hud.Show();
         }
 
+        public void ShowSettings()
+        {
+            menu.Hide();
+            pause.Hide();
+            settingsScreen.Show();
+        }
+
         public void ShowPause()
         {
+            hud.ClearTouchMove();
+            settingsScreen.Hide();
             lose.Hide();
             transition.Hide();
             dialog.Hide();
@@ -164,6 +189,7 @@ namespace Shrodinger
 
         public void ShowLose()
         {
+            hud.ClearTouchMove();
             pause.Hide();
             transition.Hide();
             dialog.Hide();
@@ -172,6 +198,7 @@ namespace Shrodinger
 
         public void ShowTransition(bool hasNext, LevelDefinition next)
         {
+            hud.ClearTouchMove();
             pause.Hide();
             lose.Hide();
             dialog.Hide();
@@ -181,6 +208,7 @@ namespace Shrodinger
 
         public void ShowDialog(DialogDefinition definition)
         {
+            hud.ClearTouchMove();
             menu.Hide();
             levelSelect.Hide();
             editor.Hide();
@@ -227,6 +255,8 @@ namespace Shrodinger
 
         private void HideAll()
         {
+            hud.ClearTouchMove();
+            settingsScreen.Hide();
             menu.Hide();
             levelSelect.Hide();
             hud.Hide();

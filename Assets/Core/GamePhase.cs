@@ -9,6 +9,7 @@ namespace Shrodinger
         Lost,
         Transition,
         Dialog,
-        Editor
+        Editor,
+        Settings
     }
 }

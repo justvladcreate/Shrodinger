@@ -285,3 +285,157 @@
     -unity-text-align: middle-center;
     white-space: normal;
 }
+
+.bunker-menu-scene,
+.bunker-menu-scrim {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    left: 0;
+}
+
+.bunker-menu-scene {
+    background-image: url("Bunker/Terminal.png");
+    background-size: cover;
+}
+
+.bunker-menu-scrim {
+    background-color: rgba(15, 17, 15, 0.46);
+}
+
+.bunker-panel {
+    width: 720px;
+    max-width: 94%;
+    background-color: rgb(30, 30, 24);
+    background-image: url("Bunker/Frame.png");
+    border-width: 0;
+    border-radius: 0;
+    -unity-slice-left: 42;
+    -unity-slice-top: 42;
+    -unity-slice-right: 42;
+    -unity-slice-bottom: 42;
+}
+
+.bunker-overlay {
+    background-color: rgba(14, 14, 12, 0.72);
+}
+
+.bunker-heading,
+.bunker-menu-title {
+    color: rgb(248, 236, 208);
+}
+
+.bunker-amber {
+    color: rgb(245, 196, 103);
+}
+
+.bunker-panel .bunker-actions {
+    margin-top: 22px;
+    max-width: 100%;
+}
+
+.bunker-button,
+.bunker-button:hover,
+.bunker-button:active {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("Bunker/Secondary.png");
+    color: rgb(239, 230, 205);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 0;
+    -unity-slice-left: 28;
+    -unity-slice-top: 28;
+    -unity-slice-right: 28;
+    -unity-slice-bottom: 28;
+}
+
+.bunker-button--primary {
+    background-image: url("Bunker/Primary.png");
+    color: rgb(255, 242, 210);
+}
+
+.bunker-button--primary:hover {
+    background-image: url("Bunker/PrimaryHover.png");
+}
+
+.bunker-button:focus,
+.bunker-button:hover {
+    border-color: rgb(225, 175, 85);
+}
+
+.bunker-settings {
+    width: 100%;
+    margin-top: 28px;
+    margin-bottom: 28px;
+}
+
+.bunker-volume {
+    margin-top: 14px;
+    margin-bottom: 14px;
+    min-height: 55px;
+}
+
+.bunker-volume .unity-base-field__label,
+.bunker-volume .unity-text-field__input {
+    color: rgb(244, 231, 200);
+    font-size: 25px;
+}
+
+.bunker-volume .unity-base-field__label {
+    min-width: 145px;
+}
+
+.bunker-volume .unity-base-slider__tracker {
+    background-color: rgb(65, 60, 44);
+}
+
+.bunker-volume .unity-base-slider__dragger {
+    background-color: rgb(228, 176, 86);
+}
+
+.bunker-back {
+    width: 300px;
+    max-width: 100%;
+}
+
+.bunker-level,
+.bunker-status {
+    background-image: url("Bunker/Badge.png");
+    background-color: rgba(27, 26, 22, 0.92);
+    -unity-slice-top: 16;
+    -unity-slice-bottom: 16;
+    -unity-slice-left: 23;
+    -unity-slice-right: 23;
+    padding: 10px 24px;
+    color: rgb(244, 224, 179);
+}
+
+.bunker-level .hud__eyebrow {
+    color: rgb(245, 196, 103);
+}
+
+.bunker-status--split {
+    color: rgb(245, 196, 103);
+}
+
+
+.bunker-menu-scene { background-image: url("Bunker/Laboratory.png"); background-size: cover; }
+.cover-idol, .cover-bio { position: absolute; background-size: contain; background-repeat: no-repeat; background-position: center bottom; }
+.cover-idol { right: 1%; top: 10%; width: 38%; bottom: 0; background-image: url("Portraits/VirtualIdol.png"); -unity-background-image-tint-color: rgb(173,171,180); }
+.cover-bio { right: 20%; top: 14%; width: 40%; bottom: 0; background-image: url("Portraits/BioAndroid.png"); }
+.bunker-menu-scrim { background-color: rgba(15,18,21,0.25); }
+.dialog.bunker-panel { background-image: none; background-color: rgb(27,34,37); border-radius: 0; border-top-width: 5px; border-top-color: rgb(251,191,83); padding: 38px 44px; }
+.bunker-button, .bunker-button:hover, .bunker-button:active { background-image: url("Bunker/CleanButton.png"); color: rgb(245,245,236); }
+.bunker-button--primary, .bunker-button--primary:hover, .bunker-button--primary:active { background-image: none; background-color: rgb(248,192,87); color: rgb(25,29,30); }
+.bunker-button:focus { border-color: rgb(255,230,167); }
+.eyebrow, .title--accent { color: rgb(248,192,87); }
+.bunker-level, .bunker-status { background-image: none; background-color: rgba(25,31,34,0.95); border-left-width: 4px; border-left-color: rgb(244,186,80); }
+.bunker-status--split { border-left-color: rgb(82,226,217); color: rgb(155,242,235); }
+.compact .cover-idol { display: none; }
+.compact .cover-bio { width: 68%; right: -9%; top: 0; bottom: 38%; }
+
+
+.bunker-panel .title--compact { font-size: 46px; white-space: normal; }
+.bunker-volume .unity-text-field__input { background-color: rgb(28,34,36); color: rgb(255,232,180); min-width: 62px; }
+.bunker-volume .unity-base-slider__text-field { width: 84px; min-width: 84px; }

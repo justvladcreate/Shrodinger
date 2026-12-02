@@ -1,0 +1,15 @@
+{
+  "color.background.deep": "#07100F",
+  "color.panel.dark": "#0A1513",
+  "color.panel.edge": "#B8C8BE",
+  "color.accent.oxygen_green": "#55F29A",
+  "color.accent.signal_cyan": "#4CD3DE",
+  "color.accent.hazard_orange": "#F2A23A",
+  "color.accent.alert_red": "#FF4E45",
+  "color.text.primary": "#EAF2E8",
+  "color.text.secondary": "#A3B8AC",
+  "font.primary": "DejaVu Sans / Inter fallback",
+  "screen.base": "1920x1080",
+  "safe_margin": 56,
+  "panel_radius": 20
+}

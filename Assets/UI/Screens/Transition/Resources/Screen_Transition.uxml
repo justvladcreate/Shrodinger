@@ -2,12 +2,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Screen_Transition.uss" />
     <ui:VisualElement name="screen-transition" class="screen screen--overlay">
-        <ui:VisualElement class="dialog">
+        <ui:VisualElement class="dialog bunker-panel">
             <ui:Label name="transition-title" text="УРОВЕНЬ ПРОЙДЕН" class="title title--compact title--accent" />
             <ui:Label name="transition-subtitle" text="Следующий уровень" class="subtitle" />
-            <ui:VisualElement class="button-stack">
-                <ui:Button name="transition-next-button" text="ДАЛЬШЕ" class="button button--primary" />
-                <ui:Button name="transition-menu-button" text="В МЕНЮ" class="button button--ghost" />
+            <ui:VisualElement class="button-stack bunker-actions">
+                <ui:Button name="transition-next-button" text="ДАЛЬШЕ" class="button button--primary bunker-button bunker-button--primary" />
+                <ui:Button name="transition-menu-button" text="В МЕНЮ" class="button button--ghost bunker-button" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

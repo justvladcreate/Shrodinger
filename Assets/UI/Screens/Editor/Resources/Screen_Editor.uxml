@@ -9,8 +9,13 @@
             <ui:Button name="editor-play-button" text="ТЕСТ" class="button button--small" />
             <ui:Label name="editor-status" text="" class="editor__status" />
         </ui:VisualElement>
+        <ui:VisualElement class="editor-tabs">
+            <ui:Button name="tab-tools" text="ИНСТРУМЕНТЫ" class="button" />
+            <ui:Button name="tab-map" text="ПОЛЕ" class="button" />
+            <ui:Button name="tab-properties" text="СВОЙСТВА" class="button" />
+        </ui:VisualElement>
         <ui:VisualElement class="editor__body">
-            <ui:VisualElement class="editor__sidebar">
+            <ui:ScrollView name="editor-sidebar" class="editor__sidebar" horizontal-scroller-visibility="Hidden">
                 <ui:Label text="УРОВНИ" class="editor__section" />
                 <ui:ScrollView name="editor-level-list" class="editor__level-list" />
                 <ui:VisualElement class="editor__row">
@@ -26,13 +31,13 @@
                 <ui:Label text="ИНСТРУМЕНТ" class="editor__section" />
                 <ui:VisualElement name="editor-tools" class="editor__tools" />
                 <ui:Label name="editor-help" text="Клик по полю — добавить объект. Тяни объект, чтобы двигать; уголок — размер." class="editor__help" />
-            </ui:VisualElement>
+            </ui:ScrollView>
 
             <ui:VisualElement name="editor-canvas-wrap" class="editor__canvas-wrap">
                 <ui:VisualElement name="editor-canvas" class="editor__canvas" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="editor__properties">
+            <ui:ScrollView name="editor-properties" class="editor__properties" horizontal-scroller-visibility="Hidden">
                 <ui:Label text="СВОЙСТВА" class="editor__section" />
                 <ui:Label name="editor-selected-title" text="Ничего не выбрано" class="editor__selected" />
                 <ui:FloatField name="editor-x" label="X" class="editor__field" />
@@ -51,7 +56,7 @@
                 <ui:FloatField name="editor-observer-speed" label="СКОРОСТЬ" class="editor__field" />
                 <ui:FloatField name="editor-observer-bx" label="ПУТЬ B X" class="editor__field" />
                 <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y" class="editor__field" />
-            </ui:VisualElement>
+            </ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

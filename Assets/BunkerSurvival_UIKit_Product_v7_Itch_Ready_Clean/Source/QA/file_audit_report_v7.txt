@@ -1,0 +1,24 @@
+BUNKER SURVIVAL UI KIT — V7 CLEAN AUDIT
+
+Total files: 692
+Extensions: {
+  ".txt": 11,
+  ".png": 536,
+  ".json": 14,
+  ".md": 1,
+  ".meta": 85,
+  ".prefab": 7,
+  ".svg": 38
+}
+
+Root backgrounds: 7 files; unique hashes: 7
+PSD files: 0 expected
+AI files: 0 expected
+
+Issues:
+- None detected
+
+Exact duplicate groups found: 78
+Note: some duplicates are intentional because Unity includes a self-contained import folder and icon normal states duplicate master icons.
+
+Removed/cleaned: PSD, native AI claims, duplicate root background, redundant Unreal texture copy folder, duplicate UI components via alias map.

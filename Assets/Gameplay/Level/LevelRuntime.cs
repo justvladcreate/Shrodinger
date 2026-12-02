@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Shrodinger
 {
@@ -9,7 +10,7 @@ namespace Shrodinger
         private const string DungeonAtlas = "SciFiDungeon/SciFiDungeon";
         private static Dictionary<string, Sprite> dungeonSprites;
 
-        private readonly Transform parent;
+        private readonly Rect movementRoom;
         private readonly List<PlayerController> players = new List<PlayerController>();
         private readonly List<Observer> observers = new List<Observer>();
         private readonly List<EntanglementField> entanglementFields = new List<EntanglementField>();
@@ -29,13 +30,10 @@ namespace Shrodinger
         public IReadOnlyList<Door> Doors => doors;
         public IReadOnlyList<DialogTrigger> DialogTriggers => dialogs;
 
-        public PlayerController FirstClone => players.Count > 1 ? players[1] : null;
-
         public LevelRuntime(LevelDefinition definition, Transform parent)
         {
             Definition = definition;
             definition.EnsureCollections();
-            this.parent = parent;
 
             Root = new GameObject($"Level - {definition.Name}");
             Root.transform.SetParent(parent, false);
@@ -55,7 +53,9 @@ namespace Shrodinger
                     throw new System.InvalidOperationException($"Missing level layout: {definition.LayoutResource}");
                 }
 
-                Object.Instantiate(layout, Root.transform, false);
+                var instance = Object.Instantiate(layout, Root.transform, false);
+                foreach (var wall in instance.GetComponentsInChildren<Wall>())
+                    wall.SplitTilemapCollider();
             }
 
             CreateDoors();
@@ -64,13 +64,13 @@ namespace Shrodinger
             CreateEntanglementSwitches();
             CreateObservers();
             CreateDialogs();
+            movementRoom = FindInterior();
             Player = CreatePlayer(definition.Start, false);
         }
 
         public PlayerController SpawnClone(Vector2 position)
         {
             var clone = CreatePlayer(position, true);
-            clone.SetSpawnGrace(0.2f);
             return clone;
         }
 
@@ -129,9 +129,72 @@ namespace Shrodinger
             collider.radius = 0.5f;
 
             var controller = go.AddComponent<PlayerController>();
-            controller.Initialize(clone, Definition.Room);
+            controller.Initialize(clone, Definition.Room, movementRoom);
             players.Add(controller);
             return controller;
+        }
+
+        private Rect FindInterior()
+        {
+            var room = Definition.Room;
+            var interior = room;
+            if (string.IsNullOrEmpty(Definition.LayoutResource))
+            {
+                foreach (var wall in Definition.Walls)
+                {
+                    if (wall.width >= wall.height)
+                    {
+                        if (wall.yMin <= room.yMin + 0.02f && wall.yMax > room.yMin)
+                            interior.yMin = Mathf.Max(interior.yMin, wall.yMax);
+                        if (wall.yMax >= room.yMax - 0.02f && wall.yMin < room.yMax)
+                            interior.yMax = Mathf.Min(interior.yMax, wall.yMin);
+                    }
+                    else
+                    {
+                        if (wall.xMin <= room.xMin + 0.02f && wall.xMax > room.xMin)
+                            interior.xMin = Mathf.Max(interior.xMin, wall.xMax);
+                        if (wall.xMax >= room.xMax - 0.02f && wall.xMin < room.xMax)
+                            interior.xMax = Mathf.Min(interior.xMax, wall.xMin);
+                    }
+                }
+            }
+            else
+            {
+                foreach (var wall in Root.GetComponentsInChildren<Wall>())
+                {
+                    var map = wall.GetComponent<Tilemap>();
+                    if (map == null)
+                        continue;
+
+                    var min = map.WorldToCell((Vector3)room.min + Vector3.one * 0.01f);
+                    var max = map.WorldToCell((Vector3)room.max - Vector3.one * 0.01f);
+                    min.z = max.z = 0;
+                    var innerMin = map.CellToWorld(min + new Vector3Int(1, 1, 0));
+                    var innerMax = map.CellToWorld(max);
+                    if (HasTileEdge(map, min.x, min.y, max.y, false))
+                        interior.xMin = Mathf.Max(interior.xMin, innerMin.x);
+                    if (HasTileEdge(map, max.x, min.y, max.y, false))
+                        interior.xMax = Mathf.Min(interior.xMax, innerMax.x);
+                    if (HasTileEdge(map, min.y, min.x, max.x, true))
+                        interior.yMin = Mathf.Max(interior.yMin, innerMin.y);
+                    if (HasTileEdge(map, max.y, min.x, max.x, true))
+                        interior.yMax = Mathf.Min(interior.yMax, innerMax.y);
+                }
+            }
+
+            return interior.width > 0f && interior.height > 0f ? interior : room;
+        }
+
+        private static bool HasTileEdge(Tilemap map, int edge, int first, int last, bool horizontal)
+        {
+            for (var along = first; along <= last; along++)
+            {
+                var cell = horizontal ? new Vector3Int(along, edge, 0) : new Vector3Int(edge, along, 0);
+                if (!map.HasTile(cell))
+                    return false;
+            }
+
+            return first < last;
         }
 
         private void CreateBackground()

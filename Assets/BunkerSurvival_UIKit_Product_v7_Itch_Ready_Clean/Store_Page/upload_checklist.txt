@@ -1,0 +1,23 @@
+ITCH.IO UPLOAD CHECKLIST
+
+Suggested title:
+Bunker Survival — Underground UI Kit
+
+Suggested price:
+$7.99–$12.99 depending on promo strategy.
+
+Upload ZIP:
+BunkerSurvival_Underground_UI_Kit_v7_Itch_Ready_Clean.zip
+
+Suggested cover/hero image:
+Previews/00_hero_preview.png
+
+Suggested screenshots:
+Previews/01_ui_screens_showcase.png
+Previews/02_icons_showcase.png
+Previews/03_components_showcase.png
+Previews/04_in_game_mockup_generator_control.png
+Source/QA/contact_sheet_screens_v7.png
+
+Important page note:
+Do not advertise native PSD, AI, FIG or UAsset files. This cleaned release intentionally avoids those claims.

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Screen_Dialog.uss" />
-    <ui:VisualElement name="screen-dialog" class="screen screen--overlay screen--dialog">
-        <ui:VisualElement class="dialog dialog--story">
-            <ui:Label name="dialog-speaker" text="ЧАСТИЦА" class="eyebrow" />
-            <ui:Label name="dialog-text" text="..." class="dialog__text" />
-            <ui:Button name="dialog-next-button" text="ДАЛЕЕ" class="button button--primary dialog__next" />
+    <ui:VisualElement name="screen-dialog" class="screen screen--overlay screen--dialog bunker-overlay">
+        <ui:VisualElement class="dialog dialog--story bunker-panel">
+            <ui:Image name="dialog-portrait" class="dialog__portrait" picking-mode="Ignore" />
+            <ui:VisualElement class="dialog__body">
+                <ui:Label name="dialog-speaker" text="" class="eyebrow dialog__speaker" />
+                <ui:Label name="dialog-text" text="" class="dialog__text" />
+                <ui:Button name="dialog-next-button" text="ДАЛЕЕ" class="button button--primary dialog__next bunker-button bunker-button--primary" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

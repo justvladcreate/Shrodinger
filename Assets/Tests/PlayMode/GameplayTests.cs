@@ -128,7 +128,7 @@ namespace Shrodinger.Tests
 
             Assert.AreEqual(1, bootstrap.CloneCount);
             Assert.IsTrue(bootstrap.ActivePlayer.IsClone);
-            Assert.IsTrue(bootstrap.ActivePlayer.Collider.isTrigger);
+            Assert.IsFalse(bootstrap.ActivePlayer.Collider.isTrigger);
             Assert.AreEqual(1, bootstrap.FrozenCountForTests);
             Assert.IsFalse(player.IsControlled);
             Assert.IsFalse(player.Body.simulated);
@@ -137,6 +137,22 @@ namespace Shrodinger.Tests
 
             Assert.Greater(bootstrap.ActivePlayer.transform.position.x, 0.5f);
             Assert.AreEqual(1, bootstrap.CloneCount);
+        }
+
+        [UnityTest]
+        public IEnumerator ClonePassesItsWallBothWaysAndStopsAtAnotherWall()
+        {
+            yield return null;
+            var game = GameBootstrap.Instance;
+            game.StartLevelForTests(0);
+            game.ActivePlayer.Body.position = new Vector2(-1.25f, 1.8f);
+            game.SetMoveInputForTests(Vector2.right);
+            yield return new WaitForSeconds(1.3f);
+            Assert.AreEqual(1, game.CloneCount);
+            Assert.That(game.ActivePlayer.Body.position.x, Is.InRange(2.9f, 3.65f));
+            game.SetMoveInputForTests(Vector2.left);
+            yield return new WaitForSeconds(1f);
+            Assert.Less(game.ActivePlayer.Body.position.x, -0.5f);
         }
 
         [UnityTest]
@@ -244,7 +260,12 @@ namespace Shrodinger.Tests
             var bootstrap = GameBootstrap.Instance;
             Assert.IsNotNull(bootstrap);
             Assert.GreaterOrEqual(LevelCatalog.Get(0).Dialogs.Length, 3);
-            bootstrap.StartLevelWithDialogTests(0);
+            var hintKey = LevelCatalog.Get(0).Dialogs[0].SeenKey;
+            var previouslySeen = PlayerPrefs.HasKey(hintKey);
+            PlayerPrefs.DeleteKey(hintKey);
+            try
+            {
+                bootstrap.StartLevelWithDialogTests(0);
             yield return new WaitForSecondsRealtime(0.15f);
 
             Assert.AreEqual(GamePhase.Dialog, bootstrap.Phase);
@@ -260,6 +281,16 @@ namespace Shrodinger.Tests
 
             Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
             Assert.AreEqual(DisplayStyle.None, dialog.parent.style.display.value);
+            bootstrap.StartLevelWithDialogTests(0);
+            yield return new WaitForSecondsRealtime(0.15f);
+            Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
+            }
+            finally
+            {
+                if (previouslySeen) PlayerPrefs.SetInt(hintKey, 1);
+                else PlayerPrefs.DeleteKey(hintKey);
+                PlayerPrefs.Save();
+            }
         }
 
         [UnityTest]
@@ -304,7 +335,8 @@ namespace Shrodinger.Tests
             yield return new WaitForSecondsRealtime(0.15f);
 
             Assert.AreEqual(1, bootstrap.CurrentLevel.Players.Count);
-            Assert.IsTrue(bootstrap.ActivePlayer.IsClone);
+            Assert.AreSame(activeClone, bootstrap.ActivePlayer);
+            Assert.IsFalse(bootstrap.ActivePlayer.IsClone);
             Assert.AreEqual(0, bootstrap.CloneCount);
         }
 

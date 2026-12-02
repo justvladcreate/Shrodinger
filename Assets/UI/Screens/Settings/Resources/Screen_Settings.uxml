@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="screen-settings" class="screen screen--overlay bunker-overlay">
+        <ui:VisualElement class="dialog bunker-panel">
+            <ui:Label text="НАСТРОЙКИ" class="title title--compact bunker-heading" />
+            <ui:VisualElement class="bunker-settings">
+                <ui:SliderInt name="music-volume" label="Музыка" low-value="0" high-value="100" show-input-field="true" class="bunker-volume" />
+                <ui:SliderInt name="effects-volume" label="Эффекты" low-value="0" high-value="100" show-input-field="true" class="bunker-volume" />
+            </ui:VisualElement>
+            <ui:Button name="settings-back-button" text="НАЗАД" class="button button--primary bunker-button bunker-button--primary bunker-back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

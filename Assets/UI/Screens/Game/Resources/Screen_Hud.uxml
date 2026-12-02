@@ -4,14 +4,24 @@
     <ui:VisualElement name="screen-hud" class="hud">
         <ui:Label name="hud-toast" text="" class="hud__toast" picking-mode="Ignore" />
         <ui:VisualElement class="hud__top">
-            <ui:VisualElement class="hud__level">
+            <ui:VisualElement class="hud__level bunker-level">
                 <ui:Label name="hud-level-index" text="УРОВЕНЬ 01" class="hud__eyebrow" />
                 <ui:Label name="hud-level-name" text="КОРИДОР" class="hud__title" />
             </ui:VisualElement>
-            <ui:Button name="hud-pause-button" text="ПАУЗА" class="button button--small" />
+            <ui:Button name="hud-pause-button" text="ПАУЗА" class="button button--small bunker-button" />
         </ui:VisualElement>
         <ui:VisualElement class="hud__bottom">
-            <ui:Label name="hud-clone-count" text="КЛОНОВ: 0" class="hud__clones" />
+            <ui:VisualElement name="touch-pad" class="touch-pad">
+                <ui:VisualElement class="touch-row">
+                    <ui:Label name="touch-up" text="▲" class="bunker-button touch-key" picking-mode="Position" />
+                </ui:VisualElement>
+                <ui:VisualElement class="touch-row">
+                    <ui:Label name="touch-left" text="◀" class="bunker-button touch-key" picking-mode="Position" />
+                    <ui:Label name="touch-down" text="▼" class="bunker-button touch-key" picking-mode="Position" />
+                    <ui:Label name="touch-right" text="▶" class="bunker-button touch-key" picking-mode="Position" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="hud-clone-count" text="СТАБИЛЬНАЯ ФАЗА" class="hud__clones bunker-status" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

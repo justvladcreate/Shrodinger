@@ -1,3 +1,28 @@
 .hud__top {
     min-height: 92px;
 }
+
+.hud__bottom {
+    justify-content: space-between;
+}
+
+.bunker-status {
+    margin-left: auto;
+}
+
+.touch-pad {
+    align-items: center;
+}
+
+.touch-row {
+    flex-direction: row;
+}
+
+.touch-key {
+    width: 88px;
+    height: 88px;
+    margin: 4px;
+    color: rgb(244, 227, 181);
+    -unity-text-align: middle-center;
+    font-size: 30px;
+}

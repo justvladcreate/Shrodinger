@@ -1,3 +1,8 @@
-.screen--menu {
-    overflow: hidden;
-}
+.screen--menu { overflow: hidden; }
+.bunker-menu-content { align-items: flex-start; justify-content: center; padding-left: 8%; padding-right: 5%; }
+.bunker-menu-panel { width: 620px; max-width: 91%; align-items: flex-start; padding: 40px; background-color: rgba(17,23,26,0.94); border-left-width: 6px; border-left-color: rgb(248,192,87); }
+.bunker-menu-title { font-size: 64px; color: rgb(243,239,222); -unity-text-align: middle-left; }
+.bunker-menu-title.bunker-amber { color: rgb(248,192,87); }
+.bunker-menu-panel .bunker-actions { width: 100%; margin-top: 26px; }
+.bunker-actions .button { margin-top: 4px; margin-bottom: 4px; }
+.compact .bunker-menu-content { justify-content: flex-end; padding-bottom: 7%; }

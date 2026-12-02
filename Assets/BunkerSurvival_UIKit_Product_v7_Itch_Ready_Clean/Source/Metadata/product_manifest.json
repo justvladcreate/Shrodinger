@@ -1,0 +1,31 @@
+{
+  "product": "Bunker Survival \u2014 Underground UI Kit",
+  "version": "v7.0 Itch Ready Clean Release",
+  "resolution": "1920x1080",
+  "included": {
+    "ui_screens_full_composited_png": 7,
+    "transparent_overlay_png": 7,
+    "unique_background_plates_png": 7,
+    "master_icons_png_512": 30,
+    "icon_state_png_256": 120,
+    "spritesheets_png_json": true,
+    "nine_slice_png_guides_metadata": true,
+    "figma_import_svg_tokens": true,
+    "svg_layer_wrappers": true,
+    "unity_prefabs": true,
+    "unreal_umg_layout_json": true
+  },
+  "removed_from_previous_export": [
+    "Photoshop PSD files removed because they were raster-only, not true editable layered PSD sources.",
+    "AI files removed to avoid implying native editable Illustrator source.",
+    "Duplicate root background plate fixed: storage inventory and shelter dashboard now use separate background plates.",
+    "Redundant duplicate UI component PNGs deduplicated into Assets/UI_Components/Core with alias map.",
+    "Unreal texture duplicate folder removed; Unreal JSON now references root PNG assets."
+  ],
+  "notes": [
+    "PNG-based visual/prototype UI kit.",
+    "No native .fig, .psd, .ai, .uasset files are claimed in this cleaned release.",
+    "Unity prefabs are included as simple full-screen UI Image prefabs.",
+    "Unreal UMG files are JSON layout guides, not Unreal Editor-generated Widget Blueprint binaries."
+  ]
+}

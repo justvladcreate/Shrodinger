@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<title>03_security_terminal layered screen</title>
+<image id="background_plate" href="../../Assets/Backgrounds/03_security_terminal_background_plate.png" x="0" y="0" width="1920" height="1080"/>
+<image id="ui_overlay" href="../../UI_Screens/Transparent_Overlays/03_security_terminal_overlay.png" x="0" y="0" width="1920" height="1080"/>
+</svg>

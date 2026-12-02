@@ -2,13 +2,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Screen_LevelSelect.uss" />
     <ui:VisualElement name="screen-level-select" class="screen screen--dark">
-        <ui:VisualElement class="level-select-content">
+        <ui:VisualElement class="level-select-content bunker-panel">
             <ui:Label text="ВЫБОР УРОВНЯ" class="eyebrow" />
             <ui:Label text="ЛАБОРАТОРИЯ" class="title title--compact" />
-            <ui:Label text="Выбери, где проверить реальность." class="subtitle" />
-            <ui:VisualElement name="level-grid" class="level-grid" />
-            <ui:Button name="level-editor-button" text="РЕДАКТОР УРОВНЕЙ" class="button button--ghost button--back" />
-            <ui:Button name="level-back-button" text="НАЗАД" class="button button--ghost button--back" />
+            <ui:ScrollView name="level-grid" horizontal-scroller-visibility="Hidden" class="level-grid" />
+            <ui:Button name="level-editor-button" text="РЕДАКТОР УРОВНЕЙ" class="button bunker-button level-nav" />
+            <ui:Button name="level-back-button" text="НАЗАД" class="button bunker-button level-nav" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

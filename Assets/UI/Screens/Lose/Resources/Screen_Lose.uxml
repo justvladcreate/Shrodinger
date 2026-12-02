@@ -2,12 +2,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Screen_Lose.uss" />
     <ui:VisualElement name="screen-lose" class="screen screen--overlay">
-        <ui:VisualElement class="dialog">
+        <ui:VisualElement class="dialog bunker-panel">
             <ui:Label text="ПРОВАЛ" class="title title--compact title--danger" />
             <ui:Label text="Клон попал в опасную зону." class="subtitle" />
-            <ui:VisualElement class="button-stack">
-                <ui:Button name="lose-retry-button" text="ПОПРОБОВАТЬ СНОВА" class="button button--primary" />
-                <ui:Button name="lose-menu-button" text="В МЕНЮ" class="button button--ghost" />
+            <ui:VisualElement class="button-stack bunker-actions">
+                <ui:Button name="lose-retry-button" text="ПОПРОБОВАТЬ СНОВА" class="button button--primary bunker-button bunker-button--primary" />
+                <ui:Button name="lose-menu-button" text="В МЕНЮ" class="button button--ghost bunker-button" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

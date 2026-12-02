@@ -9,6 +9,29 @@ namespace Shrodinger
         public bool HasMusic => menuMusic != null && gameMusic != null;
         public bool HasSfx => click != null && deny != null && cloneSpawn != null && cloneLost != null && spotted != null;
 
+        private const string MusicVolumeKey = "shrodinger.musicVolume";
+        private const string EffectsVolumeKey = "shrodinger.effectsVolume";
+
+        public float MusicVolume
+        {
+            get => musicSource.volume;
+            set
+            {
+                musicSource.volume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(MusicVolumeKey, musicSource.volume);
+            }
+        }
+
+        public float EffectsVolume
+        {
+            get => sfxSource.volume;
+            set
+            {
+                sfxSource.volume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(EffectsVolumeKey, sfxSource.volume);
+            }
+        }
+
         private AudioSource musicSource;
         private AudioSource sfxSource;
         private AudioClip menuMusic;
@@ -31,10 +54,10 @@ namespace Shrodinger
             musicSource = gameObject.AddComponent<AudioSource>();
             musicSource.loop = true;
             musicSource.playOnAwake = false;
-            musicSource.volume = 0.32f;
+            musicSource.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumeKey, 0.32f));
             sfxSource = gameObject.AddComponent<AudioSource>();
             sfxSource.playOnAwake = false;
-            sfxSource.volume = 0.85f;
+            sfxSource.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(EffectsVolumeKey, 0.85f));
 
             menuMusic = Resources.Load<AudioClip>("game_music_1");
             gameMusic = Resources.Load<AudioClip>("game_music_2");

@@ -1,0 +1,314 @@
+{
+  "button_primary_normal_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_primary_normal.png",
+    "size": {
+      "w": 360,
+      "h": 96
+    }
+  },
+  "button_primary_hover_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_primary_hover.png",
+    "size": {
+      "w": 360,
+      "h": 96
+    }
+  },
+  "button_primary_pressed_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_primary_pressed.png",
+    "size": {
+      "w": 360,
+      "h": 96
+    }
+  },
+  "button_primary_disabled_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_primary_disabled.png",
+    "size": {
+      "w": 360,
+      "h": 96
+    }
+  },
+  "button_secondary_normal_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_secondary_normal.png",
+    "size": {
+      "w": 320,
+      "h": 88
+    }
+  },
+  "button_danger_normal_9slice.png": {
+    "border": {
+      "left": 28,
+      "top": 28,
+      "right": 28,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/controls/button_danger_normal.png",
+    "size": {
+      "w": 320,
+      "h": 88
+    }
+  },
+  "btn_industrial_primary_normal_9slice.png": {
+    "border": {
+      "left": 18,
+      "top": 18,
+      "right": 18,
+      "bottom": 18
+    },
+    "source": "Assets/UI_Components/Original/controls/btn_industrial_primary_normal.png",
+    "size": {
+      "w": 220,
+      "h": 56
+    }
+  },
+  "btn_industrial_secondary_normal_9slice.png": {
+    "border": {
+      "left": 18,
+      "top": 18,
+      "right": 18,
+      "bottom": 18
+    },
+    "source": "Assets/UI_Components/Original/controls/btn_industrial_secondary_normal.png",
+    "size": {
+      "w": 220,
+      "h": 56
+    }
+  },
+  "btn_warning_emergency_normal_9slice.png": {
+    "border": {
+      "left": 18,
+      "top": 18,
+      "right": 18,
+      "bottom": 18
+    },
+    "source": "Assets/UI_Components/Original/controls/btn_warning_emergency_normal.png",
+    "size": {
+      "w": 220,
+      "h": 56
+    }
+  },
+  "button_icon_square_normal_9slice.png": {
+    "border": {
+      "left": 24,
+      "top": 24,
+      "right": 24,
+      "bottom": 24
+    },
+    "source": "Assets/UI_Components/Original/controls/button_icon_square_normal.png",
+    "size": {
+      "w": 96,
+      "h": 96
+    }
+  },
+  "tab_main_normal_9slice.png": {
+    "border": {
+      "left": 24,
+      "top": 24,
+      "right": 24,
+      "bottom": 24
+    },
+    "source": "Assets/UI_Components/Original/controls/tab_main_normal.png",
+    "size": {
+      "w": 260,
+      "h": 72
+    }
+  },
+  "tab_main_selected_9slice.png": {
+    "border": {
+      "left": 24,
+      "top": 24,
+      "right": 24,
+      "bottom": 24
+    },
+    "source": "Assets/UI_Components/Original/controls/tab_main_selected.png",
+    "size": {
+      "w": 260,
+      "h": 72
+    }
+  },
+  "panel_industrial_main_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/panel_industrial_main_normal.png",
+    "size": {
+      "w": 480,
+      "h": 320
+    }
+  },
+  "panel_industrial_sidebar_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/panel_industrial_sidebar_normal.png",
+    "size": {
+      "w": 280,
+      "h": 400
+    }
+  },
+  "frame_security_terminal_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/frame_security_terminal_normal.png",
+    "size": {
+      "w": 520,
+      "h": 360
+    }
+  },
+  "frame_modal_window_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/frame_modal_window_normal.png",
+    "size": {
+      "w": 440,
+      "h": 300
+    }
+  },
+  "panel_main_inventory_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/panel_main_inventory_normal.png",
+    "size": {
+      "w": 760,
+      "h": 560
+    }
+  },
+  "panel_map_frame_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 42,
+      "right": 42,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/panels/panel_map_frame_normal.png",
+    "size": {
+      "w": 760,
+      "h": 560
+    }
+  },
+  "tooltip_frame_alert_normal_9slice.png": {
+    "border": {
+      "left": 42,
+      "top": 28,
+      "right": 42,
+      "bottom": 28
+    },
+    "source": "Assets/UI_Components/Original/alerts/tooltip_frame_alert_normal.png",
+    "size": {
+      "w": 360,
+      "h": 140
+    }
+  },
+  "card_item_industrial_normal_9slice.png": {
+    "border": {
+      "left": 40,
+      "top": 42,
+      "right": 40,
+      "bottom": 42
+    },
+    "source": "Assets/UI_Components/Original/inventory/card_item_industrial_normal.png",
+    "size": {
+      "w": 200,
+      "h": 260
+    }
+  },
+  "slot_storage_empty_normal_9slice.png": {
+    "border": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "source": "Assets/UI_Components/Original/inventory/slot_storage_empty_normal.png",
+    "size": {
+      "w": 96,
+      "h": 96
+    }
+  },
+  "slot_storage_selected_normal_9slice.png": {
+    "border": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "source": "Assets/UI_Components/Original/inventory/slot_storage_selected_normal.png",
+    "size": {
+      "w": 96,
+      "h": 96
+    }
+  },
+  "inventory_slot_01_empty_9slice.png": {
+    "border": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "source": "Assets/UI_Components/Original/inventory/inventory_slot_01_empty.png",
+    "size": {
+      "w": 128,
+      "h": 128
+    }
+  },
+  "inventory_slot_01_selected_9slice.png": {
+    "border": {
+      "left": 20,
+      "top": 20,
+      "right": 20,
+      "bottom": 20
+    },
+    "source": "Assets/UI_Components/Original/inventory/inventory_slot_01_selected.png",
+    "size": {
+      "w": 128,
+      "h": 128
+    }
+  }
+}

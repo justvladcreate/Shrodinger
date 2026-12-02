@@ -5,7 +5,7 @@ namespace Shrodinger
 {
     public sealed class PlayerController : MonoBehaviour
     {
-        public event Action<PlayerController> WallTouched;
+        public event Action<PlayerController, Collider2D> WallTouched;
         public event Action<PlayerController> GoalReached;
         public event Action<PlayerController> HazardTouched;
         public event Action<PlayerController> BoundaryTouched;
@@ -21,15 +21,24 @@ namespace Shrodinger
 
         [SerializeField] private float speed = 6f;
 
+        private Collider2D phaseWall;
+
+        public void PhaseThrough(Collider2D wall)
+        {
+            phaseWall = wall;
+            Physics2D.IgnoreCollision(Collider, wall, true);
+        }
+
         private Rect bounds;
-        private float ignoreTriggersUntil;
+        private Rect movementRoom;
         private float ignoreWallsUntil;
         private bool boundaryReported;
 
-        public void Initialize(bool clone, Rect levelBounds)
+        public void Initialize(bool clone, Rect levelBounds, Rect walkableRoom)
         {
             IsClone = clone;
             bounds = levelBounds;
+            movementRoom = walkableRoom;
 
             Body = GetComponent<Rigidbody2D>();
             Collider = GetComponent<CircleCollider2D>();
@@ -53,11 +62,6 @@ namespace Shrodinger
             {
                 Body.linearVelocity = Vector2.zero;
             }
-        }
-
-        public void SetSpawnGrace(float seconds)
-        {
-            ignoreTriggersUntil = Time.time + seconds;
         }
 
         public void Freeze()
@@ -92,8 +96,15 @@ namespace Shrodinger
 
         public void ReviveAsActive()
         {
+            if (phaseWall != null)
+            {
+                Physics2D.IgnoreCollision(Collider, phaseWall, false);
+                phaseWall = null;
+            }
+            IsClone = false;
             IsFrozen = false;
             IsControlled = true;
+            MoveInput = Vector2.zero;
             boundaryReported = false;
 
             if (Body != null)
@@ -105,20 +116,19 @@ namespace Shrodinger
             if (Collider != null)
             {
                 Collider.enabled = true;
-                Collider.isTrigger = IsClone;
+                Collider.isTrigger = false;
             }
 
             ApplyActiveLook();
             transform.localScale = Vector3.one * 0.85f;
             ignoreWallsUntil = Time.time + 0.3f;
-            SetSpawnGrace(0.25f);
         }
 
         private void ApplyActiveLook()
         {
             if (Collider != null)
             {
-                Collider.isTrigger = IsClone;
+                Collider.isTrigger = false;
             }
 
             if (Renderer == null)
@@ -139,7 +149,21 @@ namespace Shrodinger
                 return;
             }
 
-            Body.linearVelocity = Vector2.ClampMagnitude(MoveInput, 1f) * speed;
+            var position = Body.position;
+            if (!bounds.Contains(position))
+            {
+                Body.linearVelocity = Vector2.zero;
+                return;
+            }
+
+            // Keep the entire body on the room side of the perimeter, even while phasing.
+            var radius = Collider.radius * Mathf.Abs(transform.lossyScale.x) + 0.02f;
+            var insetX = Mathf.Min(radius, movementRoom.width * 0.5f);
+            var insetY = Mathf.Min(radius, movementRoom.height * 0.5f);
+            var next = position + Vector2.ClampMagnitude(MoveInput, 1f) * (speed * Time.fixedDeltaTime);
+            next.x = Mathf.Clamp(next.x, movementRoom.xMin + insetX, movementRoom.xMax - insetX);
+            next.y = Mathf.Clamp(next.y, movementRoom.yMin + insetY, movementRoom.yMax - insetY);
+            Body.linearVelocity = (next - position) / Time.fixedDeltaTime;
         }
 
         private void Update()
@@ -159,33 +183,52 @@ namespace Shrodinger
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            if (!IsControlled || IsFrozen || Time.time < ignoreWallsUntil)
+            if (!IsControlled || IsFrozen)
             {
-                return;
-            }
-
-            if (collision.collider.GetComponent<Wall>() != null)
-            {
-                WallTouched?.Invoke(this);
                 return;
             }
 
             if (collision.collider.GetComponent<Door>() != null)
             {
                 DoorTouched?.Invoke(this);
+                return;
+            }
+
+            TrySplitAtWall(collision);
+        }
+
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            TrySplitAtWall(collision);
+        }
+
+        private void TrySplitAtWall(Collision2D collision)
+        {
+            if (!IsControlled || IsFrozen || IsClone || Time.time < ignoreWallsUntil ||
+                collision.collider.GetComponent<Wall>() == null)
+            {
+                return;
+            }
+
+            const float edgeTolerance = 0.02f;
+            for (var i = 0; i < collision.contactCount; i++)
+            {
+                var contact = collision.GetContact(i);
+                var point = contact.point;
+                if (point.x > movementRoom.xMin + edgeTolerance && point.x < movementRoom.xMax - edgeTolerance &&
+                    point.y > movementRoom.yMin + edgeTolerance && point.y < movementRoom.yMax - edgeTolerance &&
+                    Vector2.Dot(MoveInput, contact.normal) < -0.01f)
+                {
+                    WallTouched?.Invoke(this, collision.collider);
+                    return;
+                }
             }
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (!IsControlled || IsFrozen || Time.time < ignoreTriggersUntil)
+            if (!IsControlled || IsFrozen || !bounds.Contains(Body.position))
             {
-                return;
-            }
-
-            if (other.GetComponent<Wall>() != null)
-            {
-                WallTouched?.Invoke(this);
                 return;
             }
 

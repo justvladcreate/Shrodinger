@@ -1,0 +1,25 @@
+{
+  "widget_name": "04_storage_inventory",
+  "base_resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "recommended_unreal_class": "UserWidget / Canvas Panel",
+  "layers": [
+    {
+      "name": "BackgroundPlate",
+      "type": "Image",
+      "texture": "Assets/Backgrounds/04_storage_inventory_background_plate.png",
+      "anchors": "full_screen",
+      "z_order": 0
+    },
+    {
+      "name": "UIOverlay",
+      "type": "Image",
+      "texture": "UI_Screens/Transparent_Overlays/04_storage_inventory_overlay.png",
+      "anchors": "full_screen",
+      "z_order": 1
+    }
+  ],
+  "notes": "Import root PNG assets from this ZIP into Unreal, then create a UMG Widget Blueprint with BackgroundPlate and UIOverlay image layers stretched to full anchors."
+}
