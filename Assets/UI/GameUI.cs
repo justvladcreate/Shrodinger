@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
@@ -202,7 +203,14 @@ namespace Shrodinger
 
             try
             {
-                var fontAsset = FontAsset.CreateFontAsset(font);
+                var fontAsset = FontAsset.CreateFontAsset(
+                    font,
+                    96,
+                    9,
+                    GlyphRenderMode.SDFAA,
+                    1024,
+                    1024,
+                    AtlasPopulationMode.Dynamic);
                 if (fontAsset == null)
                 {
                     throw new InvalidOperationException("FontAsset.CreateFontAsset returned null.");

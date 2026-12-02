@@ -7,7 +7,6 @@ namespace Shrodinger
     {
         private readonly Label levelIndex;
         private readonly Label levelName;
-        private readonly Label hint;
         private readonly Label cloneCount;
 
         public HudScreen(VisualTreeAsset asset, Action onPause) : base(asset)
@@ -15,7 +14,6 @@ namespace Shrodinger
             Bind("hud-pause-button", onPause);
             levelIndex = Root.Q<Label>("hud-level-index");
             levelName = Root.Q<Label>("hud-level-name");
-            hint = Root.Q<Label>("hud-hint");
             cloneCount = Root.Q<Label>("hud-clone-count");
         }
 
@@ -29,11 +27,6 @@ namespace Shrodinger
             if (levelName != null)
             {
                 levelName.text = definition.Name;
-            }
-
-            if (hint != null)
-            {
-                hint.text = definition.Hint;
             }
 
             SetCloneCount(clones);

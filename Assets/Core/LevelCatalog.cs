@@ -10,7 +10,6 @@ namespace Shrodinger
             {
                 Index = "01",
                 Name = "КОРИДОР",
-                Hint = "Стена создаёт клона   •   Красное — проигрыш",
                 Start = new Vector2(-6.5f, 0f),
                 Room = Rect.MinMaxRect(-8.5f, -4.8f, 8.5f, 4.8f),
                 Walls = new[]
@@ -33,7 +32,6 @@ namespace Shrodinger
             {
                 Index = "02",
                 Name = "ЛАБИРИНТ",
-                Hint = "Каждая стена оставляет копию   •   Красное — проигрыш",
                 Start = new Vector2(-6.5f, -3.5f),
                 Room = Rect.MinMaxRect(-8.5f, -4.8f, 8.5f, 4.8f),
                 Walls = new[]

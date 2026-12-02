@@ -6,7 +6,6 @@ namespace Shrodinger
     {
         public string Index;
         public string Name;
-        public string Hint;
         public Vector2 Start;
         public Rect Room;
         public Rect[] Walls;

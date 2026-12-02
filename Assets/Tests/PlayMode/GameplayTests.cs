@@ -68,6 +68,10 @@ namespace Shrodinger.Tests
             Assert.IsNotNull(player);
             Assert.IsFalse(player.IsClone);
             Assert.IsTrue(player.IsControlled);
+            Assert.IsNotNull(Camera.main);
+            Assert.AreEqual(0f, bootstrap.UI.Root.resolvedStyle.backgroundColor.a, 0.01f);
+            Assert.IsNotNull(bootstrap.CurrentLevel);
+            Assert.Greater(bootstrap.CurrentLevel.Root.transform.childCount, 0);
 
             player.Body.position = new Vector2(-1.2f, 0f);
             Physics2D.SyncTransforms();

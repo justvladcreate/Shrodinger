@@ -10,7 +10,6 @@
             <ui:Button name="hud-pause-button" text="ПАУЗА" class="button button--small" />
         </ui:VisualElement>
         <ui:VisualElement class="hud__bottom">
-            <ui:Label name="hud-hint" text="Стена создаёт клона" class="hud__hint" />
             <ui:Label name="hud-clone-count" text="КЛОНОВ: 0" class="hud__clones" />
         </ui:VisualElement>
     </ui:VisualElement>

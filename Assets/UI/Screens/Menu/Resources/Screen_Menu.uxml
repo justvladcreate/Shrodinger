@@ -13,7 +13,6 @@
                 <ui:Button name="play-button" text="ИГРАТЬ" class="button button--primary" />
                 <ui:Button name="quit-button" text="ВЫЙТИ" class="button button--ghost" />
             </ui:VisualElement>
-            <ui:Label text="WASD / стрелки — движение    •    Esc — пауза" class="footer" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
