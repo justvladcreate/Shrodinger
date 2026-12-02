@@ -376,6 +376,9 @@ namespace Shrodinger.Tests
             Assert.IsFalse(bootstrap.ActivePlayer.IsClone);
             Assert.AreEqual(0, bootstrap.CloneCount);
             Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
+            Assert.IsFalse(bootstrap.CurrentLevel.Observers[0].Consumed);
+            yield return null;
+            Assert.IsFalse(bootstrap.CurrentLevel.Observers[0].SightLatched);
         }
 
         [UnityTest]

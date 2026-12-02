@@ -14,6 +14,17 @@ namespace Shrodinger
         private bool movingToB = true;
 
         public bool Consumed { get; private set; }
+        public bool SightLatched { get; private set; }
+
+        public void LatchSight()
+        {
+            SightLatched = true;
+        }
+
+        public void ResetSight()
+        {
+            SightLatched = false;
+        }
 
         public void Initialize(ObserverDefinition observerDefinition, Transform cone, SpriteRenderer observerBody)
         {

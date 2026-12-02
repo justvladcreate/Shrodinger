@@ -115,14 +115,30 @@ namespace Shrodinger
                     continue;
                 }
 
+                PlayerController seen = null;
                 foreach (var player in level.Players)
                 {
                     if (observer.CanSee(player.transform.position))
                     {
-                        OnSpotted(player);
-                        return;
+                        seen = player;
+                        break;
                     }
                 }
+
+                if (seen == null)
+                {
+                    observer.ResetSight();
+                    continue;
+                }
+
+                if (observer.SightLatched)
+                {
+                    continue;
+                }
+
+                observer.LatchSight();
+                OnSpotted(seen);
+                return;
             }
         }
 
@@ -529,11 +545,6 @@ namespace Shrodinger
             if (Phase != GamePhase.Playing || spotted == null)
             {
                 return;
-            }
-
-            foreach (var currentObserver in level.Observers)
-            {
-                currentObserver.Consume();
             }
 
             if (original != null)
