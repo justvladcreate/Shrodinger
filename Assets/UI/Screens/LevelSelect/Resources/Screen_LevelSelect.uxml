@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Screen_LevelSelect.uss" />
+    <ui:VisualElement name="screen-level-select" class="screen screen--dark">
+        <ui:VisualElement class="level-select-content">
+            <ui:Label text="ВЫБОР УРОВНЯ" class="eyebrow" />
+            <ui:Label text="ЛАБОРАТОРИЯ" class="title title--compact" />
+            <ui:Label text="Выбери, где проверить реальность." class="subtitle" />
+            <ui:VisualElement class="level-grid">
+                <ui:Button name="level-0-button" text="01   •   КОРИДОР" class="button level-card" />
+                <ui:Button name="level-1-button" text="02   •   ЛАБИРИНТ" class="button level-card" />
+            </ui:VisualElement>
+            <ui:Button name="level-back-button" text="НАЗАД" class="button button--ghost button--back" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,4 @@
+.dialog {
+    min-height: 470px;
+    justify-content: center;
+}

@@ -2,8 +2,9 @@
 
 ## Репозиторий сейчас
 - Unity **6000.4.6f1**, 2D + URP 17.4 (`Assets/Settings/Renderer2D.asset`), UI Toolkit, Input System 1.19.
-- Кода, UI, prefab'ов и тестов ещё нет. Есть шаблонная сцена `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), служебная `Assets/Scenes/TestScene.unity`, `Assets/InputSystem_Actions.inputactions` и настройки URP.
-- `SampleScene` — единственная сцена в Build Settings и текущая главная сцена. Механику делать в ней; `TestScene` не в Build Settings и не является рабочей.
+- Реализованы 6 экранов, 2 уровня и механика клона. Есть 4 PlayMode-теста в `Assets/Tests/PlayMode/`; последний прогон — 4/4 passed.
+- Вся игра стартует из `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), но игровые объекты, уровни и UI создаются в рантайме из `GameBootstrap`. Сцена почти пустая — это нормально.
+- `SampleScene` — единственная сцена в Build Settings; `TestScene` не в Build Settings и не является рабочей.
 - Открывать проект только редактором **6000.4.6f1**: `C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe`. Рядом стоит 6000.4.0f1 — не использовать: проект уже сохранён в 6000.4.6f1, другая версия создаст лишние изменения.
 - Ветка `main`, remote `origin` = GitHub. `Library/`, `Logs/`, `UserSettings/`, `Temp/`, `*.sln`, `*.csproj` генерируются и не коммитятся.
 
@@ -30,29 +31,32 @@
 - Стены — единственное условие передачи управления. Не добавлять другие триггеры/механики.
 
 ## Разделение ответственности
-- UI и gameplay не смешивать: UI-контроллеры не спавнят клона и не трогают физику; gameplay не ссылается на UXML/USS.
-- Один экран = папка `Assets/UI/Screens/<Screen>/` (`.uxml`, `.uss`, контроллер). Общие стили/шрифты — `Assets/UI/Common/`.
-- Gameplay: `Assets/Gameplay/Player/` (ввод/движение), `Assets/Gameplay/Clone/` (спавн и передача управления), `Assets/Gameplay/Level/` (стены/уровень).
-- Навигация между экранами — через один общий router/service, без прямых ссылок экранов друг на друга.
-- Не создавать отдельную сцену под каждый экран: меню/пауза/проигрыш/выбор/переход — UI Toolkit-панели. Уровни — отдельные сцены.
+- UI и gameplay не смешивать: UI-контроллеры не спавнят клона и не трогают физику; gameplay не ссылается на UXML/USS. Связь — через события `GameUI` (`PlayRequested`, `LevelRequested`, `PauseRequested` и т.п.).
+- `Assets/Core/` — `GamePhase`, `LevelDefinition`, `LevelCatalog` (данные двух уровней).
+- `Assets/Gameplay/` — `GameBootstrap` (состояния/навигация), `Player/`, `Level/` (стены, цели, опасные зоны, процедурные спрайты).
+- `Assets/UI/` — `GameUI`, `ScreenBase`, `Screens/<Screen>/` с C#-контроллером и `Resources/Screen_<Screen>.uxml/.uss`. Общие стили — `Assets/UI/Common/Resources/Theme.tss`, шрифт — `Assets/UI/Common/Resources/Fonts/`.
+- Не создавать отдельную сцену под каждый экран или уровень: меню/пауза/проигрыш/выбор/переход — UI Toolkit-панели, уровни — данные `LevelCatalog`, пересоздаются в рантайме.
 
 ## Unity-правила
 - Только UI Toolkit. `com.unity.ugui` в manifest — шаблонная зависимость; Canvas/uGUI/TextMeshPro не использовать.
-- Только новый Input System (`activeInputHandler: 1`). `Input.GetAxis`/`Input.GetKey` выбросят исключение. Действия держать в `Assets/InputSystem_Actions.inputactions` (или новом `.inputactions` рядом), не хардкодить клавиши.
-- Физика — 2D (`Rigidbody2D`, `Collider2D`); 3D-физику не использовать.
+- Только новый Input System (`activeInputHandler: 1`). `Input.GetAxis`/`Input.GetKey` выбросят исключение. Игровые действия — `Assets/Input/Resources/ShrodingerControls.inputactions` (`Gameplay/Move`, `Pause`, `Restart`); `GameInput` имеет кодовый fallback, но новые клавиши добавляй в asset.
+- `GameBootstrap` создаётся автоматически через `RuntimeInitializeOnLoadMethod`; не добавляй его в сцену вручную. `GameUI` сам создаёт `UIDocument` и `PanelSettings` в рантайме.
+- UXML/USS загружаются по именам через `Resources.Load`; имена `Screen_*`, `Theme`, `Root`, `Fonts/NotoSans-Regular` должны оставаться уникальными. Переименование — только вместе с `GameUI`.
+- Физика — 2D (`Rigidbody2D`, `Collider2D`); 3D-физику не использовать. Активный персонаж — solid collider, клон — trigger collider; оригинал после передачи управления отключает физику.
 - URP 2D уже настроен и назначен во всех Quality. `Assets/Settings/*` не перемещать и не переназначать без необходимости.
 - Serialization Mode = Force Text. Для каждого ассета обязателен `.meta`; не удалять и не пересоздавать существующие `.meta`.
-- Сцены/prefab'ы/UXML/USS создавать через Unity Editor или Editor-скрипт. Ручную правку YAML делать только точечно, сохраняя GUID/fileID; не переписывать сцену целиком.
-- Не запускать `dotnet build`/`dotnet test`: `Shrodinger.sln` — пустая заглушка без проектов, сборка и тесты только через Unity.
+- Сцены/prefab'ы создавать через Unity Editor или Editor-скрипт. UXML/USS — текстовые ассеты, их можно писать напрямую, но проверять импорт. YAML править только точечно, сохраняя GUID/fileID.
+- Не запускать `dotnet build`/`dotnet test`: `Shrodinger.sln` — пустая заглушка без проектов, сборка и тесты только через Unity. Runtime-код — в `Assets/Shrodinger.Runtime.asmdef`, тесты — в отдельном asmdef.
 
 ## Проверка
 - Проверять в Unity Editor. На одно завершённое изменение — **один** прогон проверки; не гонять тесты повторно.
-- Минимальный сценарий: меню -> выбор уровня -> игра -> касание стены (появился клон, оригинал стоит) -> пауза -> проигрыш -> переход на следующий уровень.
-- Если GUI недоступен, компиляцию можно проверить batchmode:
+- PlayMode-тесты (один запуск):
 ```powershell
-& "C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe" -batchmode -quit -projectPath "C:\Users\1\Documents\Общие\Проекты\Unity\Shrodinger" -logFile "Logs\agent.log"
+& "C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe" -batchmode -projectPath "C:\Users\1\Documents\Общие\Проекты\Unity\Shrodinger" -runTests -testPlatform PlayMode -testResults "Logs/playmode-results.xml" -logFile "Logs/agent-test.log"
 ```
-- Логи: `Logs/agent.log`, `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
+- Тесты покрывают: загрузку всех 6 экранов, появление клона и заморозку оригинала, проход сквозь стену, цель/переход на следующий уровень, опасную зону/проигрыш.
+- Минимальный ручной сценарий: меню -> выбор уровня -> игра -> касание стены -> пауза -> проигрыш -> переход.
+- Логи: `Logs/agent-test.log`, `Logs/playmode-results.xml`, `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
 
 ## Git
 - После успешной проверки — коммит и push в `origin/main`.

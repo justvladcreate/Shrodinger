@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Screen_Lose.uss" />
+    <ui:VisualElement name="screen-lose" class="screen screen--overlay">
+        <ui:VisualElement class="dialog">
+            <ui:Label text="ПРОВАЛ" class="title title--compact title--danger" />
+            <ui:Label text="Клон попал в опасную зону." class="subtitle" />
+            <ui:VisualElement class="button-stack">
+                <ui:Button name="lose-retry-button" text="ПОПРОБОВАТЬ СНОВА" class="button button--primary" />
+                <ui:Button name="lose-menu-button" text="В МЕНЮ" class="button button--ghost" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

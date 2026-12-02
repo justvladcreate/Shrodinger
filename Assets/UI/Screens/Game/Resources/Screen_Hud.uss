@@ -1,0 +1,3 @@
+.hud__top {
+    min-height: 92px;
+}

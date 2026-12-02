@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Screen_Hud.uss" />
+    <ui:VisualElement name="screen-hud" class="hud">
+        <ui:VisualElement class="hud__top">
+            <ui:VisualElement class="hud__level">
+                <ui:Label name="hud-level-index" text="УРОВЕНЬ 01" class="hud__eyebrow" />
+                <ui:Label name="hud-level-name" text="КОРИДОР" class="hud__title" />
+            </ui:VisualElement>
+            <ui:Button name="hud-pause-button" text="ПАУЗА" class="button button--small" />
+        </ui:VisualElement>
+        <ui:VisualElement class="hud__bottom">
+            <ui:Label name="hud-hint" text="Стена создаёт клона" class="hud__hint" />
+            <ui:Label name="hud-clone-count" text="КЛОНОВ: 0" class="hud__clones" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

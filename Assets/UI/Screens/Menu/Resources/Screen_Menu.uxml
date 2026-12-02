@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Screen_Menu.uss" />
+    <ui:VisualElement name="screen-menu" class="screen screen--dark screen--menu">
+        <ui:VisualElement class="glow glow--one" picking-mode="Ignore" />
+        <ui:VisualElement class="glow glow--two" picking-mode="Ignore" />
+        <ui:VisualElement class="menu-content">
+            <ui:Label text="ЭКСПЕРИМЕНТ 01" class="eyebrow" />
+            <ui:Label text="ЗАКОН" class="title" />
+            <ui:Label text="ШРЁДИНГЕРА" class="title title--accent" />
+            <ui:Label text="Ты — клон. Стены больше не преграда." class="subtitle" />
+            <ui:VisualElement class="button-stack">
+                <ui:Button name="play-button" text="ИГРАТЬ" class="button button--primary" />
+                <ui:Button name="quit-button" text="ВЫЙТИ" class="button button--ghost" />
+            </ui:VisualElement>
+            <ui:Label text="WASD / стрелки — движение    •    Esc — пауза" class="footer" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
