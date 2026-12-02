@@ -1,10 +1,14 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Shrodinger
 {
     public sealed class LevelRuntime
     {
+        private const string DungeonAtlas = "SciFiDungeon/SciFiDungeon";
+        private static Dictionary<string, Sprite> dungeonSprites;
+
         private readonly Transform parent;
         private readonly List<PlayerController> players = new List<PlayerController>();
 
@@ -21,10 +25,23 @@ namespace Shrodinger
             Root = new GameObject($"Level {definition.Index} - {definition.Name}");
             Root.transform.SetParent(parent, false);
 
-            CreateBackground();
-            CreateWalls();
-            CreateGoal();
-            CreateHazards();
+            if (string.IsNullOrEmpty(definition.LayoutResource))
+            {
+                CreateBackground();
+                CreateWalls();
+                CreateGoal();
+                CreateHazards();
+            }
+            else
+            {
+                var layout = Resources.Load<GameObject>(definition.LayoutResource);
+                if (layout == null)
+                {
+                    throw new System.InvalidOperationException($"Missing level layout: {definition.LayoutResource}");
+                }
+
+                Object.Instantiate(layout, Root.transform, false);
+            }
             Player = CreatePlayer(definition.Start, false);
         }
 
@@ -74,81 +91,79 @@ namespace Shrodinger
 
         private void CreateBackground()
         {
-            var room = Definition.Room;
-            CreateVisual("Room", room.center, room.size, new Color(0.035f, 0.06f, 0.12f, 1f), -20);
-
-            var gridColor = new Color(0.18f, 0.3f, 0.48f, 0.18f);
-            for (var x = Mathf.Ceil(room.xMin); x <= room.xMax; x += 2f)
-            {
-                CreateVisual($"Grid V {x}", new Vector2(x, room.center.y), new Vector2(0.025f, room.height), gridColor, -15);
-            }
-
-            for (var y = Mathf.Ceil(room.yMin); y <= room.yMax; y += 2f)
-            {
-                CreateVisual($"Grid H {y}", new Vector2(room.center.x, y), new Vector2(room.width, 0.025f), gridColor, -15);
-            }
+            var room = CreateShape("Room", Definition.Room.center);
+            var renderer = AddTileArt(room, "Floor_Panel", -20);
+            renderer.drawMode = SpriteDrawMode.Tiled;
+            renderer.size = Definition.Room.size;
+            renderer.color = new Color(0.76f, 0.84f, 0.92f, 1f);
         }
 
         private void CreateWalls()
         {
             foreach (var wallRect in Definition.Walls)
             {
-                var wall = CreateVisual(
-                    "Wall",
-                    wallRect.center,
-                    wallRect.size,
-                    new Color(0.18f, 0.27f, 0.41f, 1f),
-                    0);
+                var wall = CreateShape("Wall", wallRect.center);
+                var renderer = AddTileArt(wall, "Wall_Top", 0);
+                var vertical = wallRect.height > wallRect.width;
+                var length = vertical ? wallRect.height : wallRect.width;
+                var thickness = vertical ? wallRect.width : wallRect.height;
+                renderer.drawMode = SpriteDrawMode.Tiled;
+                renderer.size = new Vector2(length, 1f);
+                renderer.transform.localScale = new Vector3(1f, thickness, 1f);
+                if (vertical)
+                {
+                    renderer.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                }
 
                 var collider = wall.AddComponent<BoxCollider2D>();
-                collider.size = Vector2.one;
+                collider.size = wallRect.size;
                 wall.AddComponent<Wall>();
             }
         }
 
         private void CreateGoal()
         {
-            var goal = CreateVisual(
-                "Goal",
-                Definition.Goal.center,
-                Definition.Goal.size,
-                new Color(0.16f, 0.84f, 0.64f, 0.72f),
-                2);
-
-            var collider = goal.AddComponent<BoxCollider2D>();
-            collider.isTrigger = true;
-            goal.AddComponent<GoalZone>();
+            CreateZone("Goal", Definition.Goal, "Amber_PortalPanel").AddComponent<GoalZone>();
         }
 
         private void CreateHazards()
         {
-            foreach (var hazardRect in Definition.Hazards)
+            foreach (var hazard in Definition.Hazards)
             {
-                var hazard = CreateVisual(
-                    "Hazard",
-                    hazardRect.center,
-                    hazardRect.size,
-                    new Color(0.95f, 0.25f, 0.32f, 0.78f),
-                    2);
-
-                var collider = hazard.AddComponent<BoxCollider2D>();
-                collider.isTrigger = true;
-                hazard.AddComponent<HazardZone>();
+                CreateZone("Hazard", hazard, "Red_HazardPanel").AddComponent<HazardZone>();
             }
         }
 
-        private GameObject CreateVisual(string name, Vector2 center, Vector2 size, Color color, int sortingOrder)
+        private GameObject CreateZone(string name, Rect rect, string spriteName)
+        {
+            var zone = CreateShape(name, rect.center);
+            var renderer = AddTileArt(zone, spriteName, 2);
+            var artSize = renderer.sprite.bounds.size;
+            renderer.transform.localScale = new Vector3(rect.width / artSize.x, rect.height / artSize.y, 1f);
+
+            var collider = zone.AddComponent<BoxCollider2D>();
+            collider.size = rect.size;
+            collider.isTrigger = true;
+            return zone;
+        }
+
+        private GameObject CreateShape(string name, Vector2 center)
         {
             var go = new GameObject(name);
             go.transform.SetParent(Root.transform, false);
             go.transform.position = new Vector3(center.x, center.y, 0f);
-            go.transform.localScale = new Vector3(size.x, size.y, 1f);
-
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = PrimitiveSprites.Square;
-            renderer.color = color;
-            renderer.sortingOrder = sortingOrder;
             return go;
+        }
+
+        private static SpriteRenderer AddTileArt(GameObject shape, string spriteName, int sortingOrder)
+        {
+            dungeonSprites ??= Resources.LoadAll<Sprite>(DungeonAtlas).ToDictionary(sprite => sprite.name);
+            var art = new GameObject("Tile Art");
+            art.transform.SetParent(shape.transform, false);
+            var renderer = art.AddComponent<SpriteRenderer>();
+            renderer.sprite = dungeonSprites[spriteName];
+            renderer.sortingOrder = sortingOrder;
+            return renderer;
         }
     }
 }

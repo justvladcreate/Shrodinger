@@ -8,6 +8,7 @@ namespace Shrodinger
         public string Name;
         public Vector2 Start;
         public Rect Room;
+        public string LayoutResource;
         public Rect[] Walls;
         public Rect Goal;
         public Rect[] Hazards;

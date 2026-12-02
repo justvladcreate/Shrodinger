@@ -50,6 +50,14 @@ namespace Shrodinger
                 {
                     LevelDefinition.At(0f, 3.4f, 2.4f, 0.8f)
                 }
+            },
+            new LevelDefinition
+            {
+                Index = "03",
+                Name = "ШЛЮЗ",
+                Start = new Vector2(-6f, 0f),
+                Room = Rect.MinMaxRect(-8.5f, -4.5f, 8.5f, 4.5f),
+                LayoutResource = "SciFiDungeon/TrialRoom"
             }
         };
 

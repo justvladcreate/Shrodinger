@@ -7,7 +7,7 @@ namespace Shrodinger
     {
         public LevelSelectScreen(VisualTreeAsset asset, Action<int> onSelect, Action onBack) : base(asset)
         {
-            for (var i = 0; i < LevelCatalog.Count && i < 2; i++)
+            for (var i = 0; i < LevelCatalog.Count; i++)
             {
                 var index = i;
                 Bind($"level-{i}-button", () => onSelect(index));

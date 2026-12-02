@@ -119,6 +119,61 @@ namespace Shrodinger.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExistingLevelsUseTileArtWithTheirOriginalGeometry()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            for (var index = 0; index < 2; index++)
+            {
+                bootstrap.StartLevelForTests(index);
+                var level = bootstrap.CurrentLevel;
+                var floor = level.Root.transform.Find("Room").GetComponentInChildren<SpriteRenderer>();
+                Assert.AreEqual("Floor_Panel", floor.sprite.name);
+                Assert.AreEqual(SpriteDrawMode.Tiled, floor.drawMode);
+                Assert.AreEqual(level.Definition.Room.size, floor.size);
+
+                var walls = level.Root.GetComponentsInChildren<Wall>();
+                Assert.AreEqual(level.Definition.Walls.Length, walls.Length);
+                for (var wallIndex = 0; wallIndex < walls.Length; wallIndex++)
+                {
+                    var collider = walls[wallIndex].GetComponent<BoxCollider2D>();
+                    Assert.AreEqual(level.Definition.Walls[wallIndex].size, collider.size);
+                    Assert.AreEqual("Wall_Top", walls[wallIndex].GetComponentInChildren<SpriteRenderer>().sprite.name);
+                }
+
+                var goal = level.Root.GetComponentInChildren<GoalZone>();
+                var hazard = level.Root.GetComponentInChildren<HazardZone>();
+                Assert.AreEqual("Amber_PortalPanel", goal.GetComponentInChildren<SpriteRenderer>().sprite.name);
+                Assert.AreEqual("Red_HazardPanel", hazard.GetComponentInChildren<SpriteRenderer>().sprite.name);
+                Assert.AreEqual(level.Definition.Goal.size, goal.GetComponent<BoxCollider2D>().size);
+                Assert.AreEqual(level.Definition.Hazards[0].size, hazard.GetComponent<BoxCollider2D>().size);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SciFiTrialCanBeCompletedThroughItsTilemapWall()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            bootstrap.ShowLevelSelect();
+            Assert.IsNotNull(bootstrap.UI.Root.Q<Button>("level-2-button"));
+
+            bootstrap.StartLevelForTests(2);
+            yield return null;
+            var wall = bootstrap.CurrentLevel.Root.GetComponentInChildren<Wall>();
+            Assert.IsNotNull(wall);
+            Assert.IsNotNull(wall.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>());
+
+            bootstrap.ActivePlayer.Body.position = new Vector2(-1.3f, 1f);
+            Physics2D.SyncTransforms();
+            bootstrap.SetMoveInputForTests(Vector2.right);
+
+            yield return new WaitForSecondsRealtime(1.7f);
+            Assert.AreEqual(1, bootstrap.CloneCount);
+            Assert.AreEqual(GamePhase.Transition, bootstrap.Phase);
+        }
+
+        [UnityTest]
         public IEnumerator HazardShowsLoseScreen()
         {
             yield return null;
