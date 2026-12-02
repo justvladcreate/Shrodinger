@@ -37,7 +37,7 @@ namespace Shrodinger.EditorTools
         {
             PlayerSettings.companyName = "Shrodinger";
             PlayerSettings.productName = "Shrodinger";
-            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
