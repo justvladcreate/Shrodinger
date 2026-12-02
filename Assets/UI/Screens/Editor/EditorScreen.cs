@@ -74,6 +74,7 @@ namespace Shrodinger
         private readonly DropdownField dialogEditorPortrait;
         private readonly TextField dialogEditorText;
         private readonly Button dialogEditButton;
+        private readonly DropdownField plateLinkField;
 
         private readonly List<Item> items = new List<Item>();
         private readonly Dictionary<Item, VisualElement> itemViews = new Dictionary<Item, VisualElement>();
@@ -100,6 +101,7 @@ namespace Shrodinger
         private Tool clipboardKind;
         private Rect clipboardRect;
         private bool clipboardUnplaced;
+        private int clipboardPlateLink;
         private ObserverDefinition clipboardObserver;
         private DialogDefinition clipboardDialog;
 
@@ -137,6 +139,7 @@ namespace Shrodinger
             dialogEditorPortrait = Root.Q<DropdownField>("dialog-editor-portrait");
             dialogEditorText = Root.Q<TextField>("dialog-editor-text");
             dialogEditButton = Root.Q<Button>("editor-dialog-edit-button");
+            plateLinkField = Root.Q<DropdownField>("editor-plate-link");
 
             if (dialogPortraitField != null)
             {
@@ -205,6 +208,7 @@ namespace Shrodinger
             dialogSpeakerField?.RegisterValueChangedCallback(_ => OnDialogChanged());
             dialogPortraitField?.RegisterValueChangedCallback(_ => OnDialogChanged());
             dialogTextField?.RegisterValueChangedCallback(_ => OnDialogChanged());
+            plateLinkField?.RegisterValueChangedCallback(_ => OnPlateLinkChanged());
 
             Root.focusable = true;
             Root.RegisterCallback<KeyDownEvent>(OnEditorKeyDown, TrickleDown.TrickleDown);
@@ -305,7 +309,6 @@ namespace Shrodinger
             AddTool("ОПАСНО", Tool.Hazard);
             AddTool("ПАТРУЛЬ", Tool.Observer);
             AddTool("ПОЛЕ", Tool.Field);
-            AddTool("КНОПКА", Tool.Switch);
             AddTool("ПЛИТА", Tool.Plate);
             AddTool("ДВЕРЬ", Tool.Door);
             AddTool("ДИАЛОГ", Tool.Dialog);
@@ -833,6 +836,7 @@ namespace Shrodinger
                     break;
                 case Tool.Field:
                     working.EntanglementFields = Append(working.EntanglementFields, rect);
+                    working.EnsureCollections();
                     break;
                 case Tool.Switch:
                     working.EntanglementSwitches = Append(working.EntanglementSwitches, rect);
@@ -842,6 +846,7 @@ namespace Shrodinger
                     break;
                 case Tool.Door:
                     working.Doors = Append(working.Doors, rect);
+                    working.EnsureCollections();
                     break;
             }
         }
@@ -889,6 +894,9 @@ namespace Shrodinger
 
             var isObserver = selected?.Kind == Tool.Observer;
             var isDialog = selected?.Kind == Tool.Dialog;
+            var isDoor = selected?.Kind == Tool.Door;
+            var isField = selected?.Kind == Tool.Field;
+            var canLinkPlate = isDoor || isField;
             var hasRect = selected != null && selected.Kind != Tool.Start && selected.Kind != Tool.Observer;
             xField?.SetEnabled(selected != null);
             yField?.SetEnabled(selected != null);
@@ -903,6 +911,8 @@ namespace Shrodinger
             dialogPortraitField?.SetEnabled(isDialog);
             dialogTextField?.SetEnabled(isDialog);
             dialogEditButton?.SetEnabled(isDialog);
+            plateLinkField?.SetEnabled(canLinkPlate);
+            RefreshPlateChoices(canLinkPlate, isDoor, isField);
 
             if (selected == null)
             {
@@ -969,6 +979,107 @@ namespace Shrodinger
             }
 
             updatingFields = false;
+        }
+
+        private void RefreshPlateChoices(bool canLinkPlate, bool isDoor, bool isField)
+        {
+            if (plateLinkField == null)
+            {
+                return;
+            }
+
+            if (!canLinkPlate)
+            {
+                plateLinkField.choices = new List<string> { "—" };
+                plateLinkField.SetValueWithoutNotify("—");
+                return;
+            }
+
+            var choices = new List<string> { "НЕ ПРИВЯЗАНА" };
+            for (var i = 0; i < working.PressurePlates.Length; i++)
+            {
+                choices.Add($"ПЛИТА {i + 1}");
+            }
+
+            plateLinkField.choices = choices;
+            var link = isDoor
+                ? GetLink(working.DoorPlateLinks, selected.Index)
+                : GetLink(working.FieldPlateLinks, selected.Index);
+            plateLinkField.SetValueWithoutNotify(link >= 0 && link < working.PressurePlates.Length
+                ? choices[link + 1]
+                : choices[0]);
+        }
+
+        private static int GetLink(int[] links, int objectIndex)
+        {
+            if (links == null || objectIndex < 0 || objectIndex >= links.Length)
+            {
+                return -1;
+            }
+
+            return links[objectIndex];
+        }
+
+        private void SetLink(int[] links, int objectIndex, int plateIndex)
+        {
+            if (links == null || objectIndex < 0 || objectIndex >= links.Length)
+            {
+                return;
+            }
+
+            links[objectIndex] = plateIndex;
+        }
+
+        private void OnPlateLinkChanged()
+        {
+            if (updatingFields || selected == null || plateLinkField == null)
+            {
+                return;
+            }
+
+            if (selected.Kind != Tool.Door && selected.Kind != Tool.Field)
+            {
+                return;
+            }
+
+            PushUndo();
+            var link = plateLinkField.index <= 0 ? -1 : plateLinkField.index - 1;
+            if (selected.Kind == Tool.Door)
+            {
+                SetLink(working.DoorPlateLinks, selected.Index, link);
+            }
+            else
+            {
+                SetLink(working.FieldPlateLinks, selected.Index, link);
+            }
+
+            SetStatus("ПРИВЯЗКА ИЗМЕНЕНА");
+        }
+
+        private void RemapPlateLinks(int removedPlateIndex)
+        {
+            RemapLinks(working.DoorPlateLinks, removedPlateIndex);
+            RemapLinks(working.FieldPlateLinks, removedPlateIndex);
+        }
+
+        private static void RemapLinks(int[] links, int removedPlateIndex)
+        {
+            if (links == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < links.Length; i++)
+            {
+                if (links[i] == removedPlateIndex)
+                {
+                    links[i] = -1;
+                }
+                else if (links[i] > removedPlateIndex)
+                {
+                    links[i]--;
+                }
+            }
         }
 
         private void OnSelectedFieldChanged()
@@ -1114,6 +1225,11 @@ namespace Shrodinger
             clipboardKind = selected.Kind;
             clipboardRect = selected.Rect;
             clipboardUnplaced = selected.Unplaced;
+            clipboardPlateLink = selected.Kind == Tool.Door
+                ? GetLink(working.DoorPlateLinks, selected.Index)
+                : selected.Kind == Tool.Field
+                    ? GetLink(working.FieldPlateLinks, selected.Index)
+                    : -1;
             clipboardObserver = selected.Observer == null
                 ? null
                 : JsonUtility.FromJson<ObserverDefinition>(JsonUtility.ToJson(selected.Observer));
@@ -1186,8 +1302,18 @@ namespace Shrodinger
                 default:
                     var rect = new Rect(clipboardRect.x + offset, clipboardRect.y + offset, clipboardRect.width, clipboardRect.height);
                     AppendRect(clipboardKind, rect);
+                    var pastedIndex = Count(clipboardKind) - 1;
+                    if (clipboardKind == Tool.Door)
+                    {
+                        SetLink(working.DoorPlateLinks, pastedIndex, clipboardPlateLink);
+                    }
+                    else if (clipboardKind == Tool.Field)
+                    {
+                        SetLink(working.FieldPlateLinks, pastedIndex, clipboardPlateLink);
+                    }
+
                     RebuildCanvas();
-                    Select(items.Find(candidate => candidate.Kind == clipboardKind && candidate.Index == Count(clipboardKind) - 1));
+                    Select(items.Find(candidate => candidate.Kind == clipboardKind && candidate.Index == pastedIndex));
                     break;
             }
 
@@ -1246,15 +1372,18 @@ namespace Shrodinger
                     break;
                 case Tool.Field:
                     working.EntanglementFields = RemoveAt(working.EntanglementFields, selected.Index);
+                    working.FieldPlateLinks = RemoveAt(working.FieldPlateLinks, selected.Index);
                     break;
                 case Tool.Switch:
                     working.EntanglementSwitches = RemoveAt(working.EntanglementSwitches, selected.Index);
                     break;
                 case Tool.Plate:
                     working.PressurePlates = RemoveAt(working.PressurePlates, selected.Index);
+                    RemapPlateLinks(selected.Index);
                     break;
                 case Tool.Door:
                     working.Doors = RemoveAt(working.Doors, selected.Index);
+                    working.DoorPlateLinks = RemoveAt(working.DoorPlateLinks, selected.Index);
                     break;
                 case Tool.Observer:
                     working.Observers = RemoveAt(working.Observers, selected.Index);

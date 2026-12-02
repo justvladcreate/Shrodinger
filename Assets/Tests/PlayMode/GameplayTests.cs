@@ -426,24 +426,67 @@ namespace Shrodinger.Tests
         }
 
         [UnityTest]
+        public IEnumerator PressurePlateDisablesLinkedField()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            var definition = LevelCatalog.Get(2);
+            var previousLinks = definition.FieldPlateLinks;
+            definition.EnsureCollections();
+            definition.FieldPlateLinks = new[] { 0 };
+            try
+            {
+                bootstrap.StartLevelForTests(2);
+                yield return null;
+
+                var level = bootstrap.CurrentLevel;
+                Assert.Greater(level.PressurePlates.Count, 0);
+                Assert.Greater(level.EntanglementFields.Count, 0);
+                Assert.IsTrue(level.EntanglementFields[0].IsActive);
+
+                bootstrap.ActivePlayer.Body.position = level.Definition.PressurePlates[0].center;
+                Physics2D.SyncTransforms();
+                yield return new WaitForSecondsRealtime(0.15f);
+
+                Assert.IsFalse(level.EntanglementFields[0].IsActive);
+            }
+            finally
+            {
+                definition.FieldPlateLinks = previousLinks;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PressurePlateOpensDoor()
         {
             yield return null;
             var bootstrap = GameBootstrap.Instance;
             Assert.IsNotNull(bootstrap);
-            bootstrap.StartLevelForTests(1);
-            yield return null;
+            var definition = LevelCatalog.Get(1);
+            var previousLinks = definition.DoorPlateLinks;
+            definition.EnsureCollections();
+            definition.DoorPlateLinks = new[] { 0 };
+            try
+            {
+                bootstrap.StartLevelForTests(1);
+                yield return null;
 
-            var level = bootstrap.CurrentLevel;
-            Assert.Greater(level.PressurePlates.Count, 0);
-            Assert.Greater(level.Doors.Count, 0);
-            Assert.IsFalse(level.Doors[0].IsOpen);
+                var level = bootstrap.CurrentLevel;
+                Assert.Greater(level.PressurePlates.Count, 0);
+                Assert.Greater(level.Doors.Count, 0);
+                Assert.IsFalse(level.Doors[0].IsOpen);
 
-            bootstrap.ActivePlayer.Body.position = level.Definition.PressurePlates[0].center;
-            Physics2D.SyncTransforms();
-            yield return new WaitForSecondsRealtime(0.15f);
+                bootstrap.ActivePlayer.Body.position = level.Definition.PressurePlates[0].center;
+                Physics2D.SyncTransforms();
+                yield return new WaitForSecondsRealtime(0.15f);
 
-            Assert.IsTrue(level.Doors[0].IsOpen);
+                Assert.IsTrue(level.Doors[0].IsOpen);
+            }
+            finally
+            {
+                definition.DoorPlateLinks = previousLinks;
+            }
         }
     }
 }

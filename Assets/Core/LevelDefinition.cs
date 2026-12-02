@@ -18,6 +18,8 @@ namespace Shrodinger
         public Rect[] EntanglementSwitches;
         public Rect[] PressurePlates;
         public Rect[] Doors;
+        public int[] DoorPlateLinks;
+        public int[] FieldPlateLinks;
         public DialogDefinition[] Dialogs;
 
         public static Rect At(float centerX, float centerY, float width, float height)
@@ -39,7 +41,20 @@ namespace Shrodinger
             EntanglementSwitches ??= Array.Empty<Rect>();
             PressurePlates ??= Array.Empty<Rect>();
             Doors ??= Array.Empty<Rect>();
+            DoorPlateLinks = EnsureLinks(DoorPlateLinks, Doors.Length);
+            FieldPlateLinks = EnsureLinks(FieldPlateLinks, EntanglementFields.Length);
             Dialogs ??= Array.Empty<DialogDefinition>();
+        }
+
+        private static int[] EnsureLinks(int[] links, int count)
+        {
+            var result = new int[count];
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = links != null && i < links.Length ? links[i] : -1;
+            }
+
+            return result;
         }
     }
 }

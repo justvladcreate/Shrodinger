@@ -62,6 +62,7 @@ namespace Shrodinger
             CreatePressurePlates();
             CreateEntanglementFields();
             CreateEntanglementSwitches();
+            LinkPlates();
             CreateObservers();
             CreateDialogs();
             movementRoom = FindInterior();
@@ -265,7 +266,6 @@ namespace Shrodinger
                 collider.isTrigger = true;
                 var plate = plateObject.AddComponent<PressurePlate>();
                 plate.Initialize(plateObject.GetComponentInChildren<SpriteRenderer>());
-                plate.Pressed += OpenAllDoors;
                 pressurePlates.Add(plate);
             }
         }
@@ -418,6 +418,45 @@ namespace Shrodinger
             renderer.sprite = sprite;
             renderer.sortingOrder = sortingOrder;
             return renderer;
+        }
+
+        private void LinkPlates()
+        {
+            for (var i = 0; i < doors.Count; i++)
+            {
+                var plate = LinkedPlate(Definition.DoorPlateLinks, i);
+                if (plate != null)
+                {
+                    var door = doors[i];
+                    plate.Pressed += door.Open;
+                }
+            }
+
+            for (var i = 0; i < entanglementFields.Count; i++)
+            {
+                var plate = LinkedPlate(Definition.FieldPlateLinks, i);
+                if (plate != null)
+                {
+                    var field = entanglementFields[i];
+                    plate.Pressed += field.Disable;
+                }
+            }
+        }
+
+        private PressurePlate LinkedPlate(int[] links, int objectIndex)
+        {
+            if (links == null || objectIndex < 0 || objectIndex >= links.Length)
+            {
+                return null;
+            }
+
+            var plateIndex = links[objectIndex];
+            if (plateIndex < 0 || plateIndex >= pressurePlates.Count)
+            {
+                return null;
+            }
+
+            return pressurePlates[plateIndex];
         }
 
         private void OpenAllDoors()

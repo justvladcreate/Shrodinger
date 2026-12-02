@@ -58,6 +58,9 @@
                 <ui:FloatField name="editor-observer-bx" label="ПУТЬ B X (ОТНОС.)" class="editor__field" />
                 <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y (ОТНОС.)" class="editor__field" />
 
+                <ui:Label text="ПРИВЯЗКА" class="editor__section" />
+                <ui:DropdownField name="editor-plate-link" label="АКТИВИРУЕТ ПЛИТА" class="editor__field" />
+
                 <ui:Label text="ДИАЛОГ" class="editor__section" />
                 <ui:Button name="editor-dialog-edit-button" text="РЕДАКТИРОВАТЬ ДИАЛОГ" class="button button--small" />
             </ui:ScrollView>
