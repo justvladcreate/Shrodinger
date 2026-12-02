@@ -59,10 +59,22 @@
                 <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y (ОТНОС.)" class="editor__field" />
 
                 <ui:Label text="ДИАЛОГ" class="editor__section" />
-                <ui:TextField name="editor-dialog-speaker" label="ИМЯ" class="editor__field" />
-                <ui:DropdownField name="editor-dialog-portrait" label="ПЕРСОНАЖ" class="editor__field" />
-                <ui:TextField name="editor-dialog-text" label="ТЕКСТ" class="editor__field" />
+                <ui:Button name="editor-dialog-edit-button" text="РЕДАКТИРОВАТЬ ДИАЛОГ" class="button button--small" />
             </ui:ScrollView>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="dialog-editor-modal" class="editor-modal">
+            <ui:VisualElement class="editor-modal__panel">
+                <ui:Label text="НАСТРОЙКА ДИАЛОГА" class="editor-modal__title" />
+                <ui:TextField name="dialog-editor-speaker" label="ИМЯ" class="editor__field" />
+                <ui:DropdownField name="dialog-editor-portrait" label="ПЕРСОНАЖ" class="editor__field" />
+                <ui:TextField name="dialog-editor-text" label="ТЕКСТ" class="editor__field" />
+                <ui:VisualElement class="editor-modal__buttons">
+                    <ui:Button name="dialog-editor-save" text="СОХРАНИТЬ" class="button button--small button--primary" />
+                    <ui:Button name="dialog-editor-delete" text="УДАЛИТЬ" class="button button--small button--ghost" />
+                    <ui:Button name="dialog-editor-cancel" text="ОТМЕНА" class="button button--small" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

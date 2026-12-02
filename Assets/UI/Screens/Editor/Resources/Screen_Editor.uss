@@ -166,6 +166,44 @@
     white-space: normal;
 }
 
+.editor-modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(3, 7, 12, 0.82);
+}
+
+.editor-modal__panel {
+    width: 760px;
+    max-width: 90%;
+    padding: 24px;
+    background-color: rgb(30, 38, 41);
+    border-width: 2px;
+    border-color: rgb(246, 192, 91);
+    border-radius: 8px;
+}
+
+.editor-modal__title {
+    color: rgb(246, 192, 91);
+    font-size: 26px;
+    -unity-font-style: bold;
+    margin-bottom: 18px;
+}
+
+.editor-modal__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 18px;
+}
+
+.editor-modal__buttons .button {
+    margin-left: 8px;
+}
+
 .editor__object--selected {
     border-color: rgb(255, 255, 255);
     border-width: 3px;

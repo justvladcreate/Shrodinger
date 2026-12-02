@@ -72,6 +72,9 @@ namespace Shrodinger.Tests
             Assert.Greater(bootstrap.UI.Root.Q<Button>("play-button").worldBound.height, 0f);
             Assert.IsNotNull(bootstrap.UI.Root.Q("editor-canvas"));
             Assert.IsNotNull(bootstrap.UI.Root.Q("editor-level-list"));
+            Assert.IsNotNull(bootstrap.UI.Root.Q<VisualElement>("dialog-editor-modal"));
+            Assert.IsNotNull(bootstrap.UI.Root.Q<DropdownField>("dialog-editor-portrait"));
+            Assert.IsNotNull(bootstrap.UI.Root.Q<Button>("editor-dialog-edit-button"));
         }
 
         [UnityTest]
@@ -110,6 +113,29 @@ namespace Shrodinger.Tests
             Assert.AreEqual(before, bootstrap.UI.Editor.DialogCountForTests);
 
             bootstrap.UI.Editor.RedoForTests();
+            Assert.AreEqual(before + 1, bootstrap.UI.Editor.DialogCountForTests);
+
+            bootstrap.UI.Editor.UndoForTests();
+            Assert.AreEqual(before, bootstrap.UI.Editor.DialogCountForTests);
+        }
+
+        [UnityTest]
+        public IEnumerator EditorCopyPasteDuplicatesDialog()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.ShowEditor();
+            yield return null;
+            bootstrap.UI.Editor.SelectLevel(0);
+
+            var before = bootstrap.UI.Editor.DialogCountForTests;
+            bootstrap.UI.Editor.AddDialogForTests(new Vector2(0f, 0f));
+            bootstrap.UI.Editor.CopySelectedForTests();
+            bootstrap.UI.Editor.PasteForTests();
+            Assert.AreEqual(before + 2, bootstrap.UI.Editor.DialogCountForTests);
+
+            bootstrap.UI.Editor.UndoForTests();
             Assert.AreEqual(before + 1, bootstrap.UI.Editor.DialogCountForTests);
 
             bootstrap.UI.Editor.UndoForTests();

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -69,6 +69,11 @@ namespace Shrodinger
         private readonly TextField dialogSpeakerField;
         private readonly DropdownField dialogPortraitField;
         private readonly TextField dialogTextField;
+        private readonly VisualElement dialogEditorModal;
+        private readonly TextField dialogEditorSpeaker;
+        private readonly DropdownField dialogEditorPortrait;
+        private readonly TextField dialogEditorText;
+        private readonly Button dialogEditButton;
 
         private readonly List<Item> items = new List<Item>();
         private readonly Dictionary<Item, VisualElement> itemViews = new Dictionary<Item, VisualElement>();
@@ -87,8 +92,16 @@ namespace Shrodinger
         private Vector2 dragStartA;
         private Vector2 dragStartB;
         private Vector2 dragStartStart;
+        private Vector2 resizeStartCanvas;
         private bool dragHistoryPushed;
         private bool restoring;
+        private Item dialogEditorItem;
+        private bool hasClipboard;
+        private Tool clipboardKind;
+        private Rect clipboardRect;
+        private bool clipboardUnplaced;
+        private ObserverDefinition clipboardObserver;
+        private DialogDefinition clipboardDialog;
 
         public EditorScreen(
             VisualTreeAsset asset,
@@ -119,6 +132,11 @@ namespace Shrodinger
             dialogSpeakerField = Root.Q<TextField>("editor-dialog-speaker");
             dialogPortraitField = Root.Q<DropdownField>("editor-dialog-portrait");
             dialogTextField = Root.Q<TextField>("editor-dialog-text");
+            dialogEditorModal = Root.Q<VisualElement>("dialog-editor-modal");
+            dialogEditorSpeaker = Root.Q<TextField>("dialog-editor-speaker");
+            dialogEditorPortrait = Root.Q<DropdownField>("dialog-editor-portrait");
+            dialogEditorText = Root.Q<TextField>("dialog-editor-text");
+            dialogEditButton = Root.Q<Button>("editor-dialog-edit-button");
 
             if (dialogPortraitField != null)
             {
@@ -131,6 +149,22 @@ namespace Shrodinger
                 dialogTextField.style.height = 90f;
             }
 
+            if (dialogEditorPortrait != null)
+            {
+                dialogEditorPortrait.choices = new List<string> { "БИО", "ИДА" };
+            }
+
+            if (dialogEditorText != null)
+            {
+                dialogEditorText.multiline = true;
+                dialogEditorText.style.height = 150f;
+            }
+
+            if (dialogEditorModal != null)
+            {
+                dialogEditorModal.style.display = DisplayStyle.None;
+            }
+
             Bind("editor-back-button", onBack);
             Bind("editor-save-button", SaveLevels);
             Bind("editor-play-button", Playtest);
@@ -141,6 +175,10 @@ namespace Shrodinger
             Bind("editor-delete-button", DeleteLevel);
             Bind("editor-delete-object-button", DeleteSelectedItem);
             Bind("editor-reset-hints-button", ResetHints);
+            Bind("editor-dialog-edit-button", OpenDialogEditor);
+            Bind("dialog-editor-save", SaveDialogEditor);
+            Bind("dialog-editor-delete", DeleteDialogFromEditor);
+            Bind("dialog-editor-cancel", CloseDialogEditor);
 
             nameField?.RegisterValueChangedCallback(evt =>
             {
@@ -226,6 +264,16 @@ namespace Shrodinger
         public void RedoForTests()
         {
             Redo();
+        }
+
+        public void CopySelectedForTests()
+        {
+            CopySelected();
+        }
+
+        public void PasteForTests()
+        {
+            PasteClipboard();
         }
 
         public void SelectLevel(int index)
@@ -517,8 +565,9 @@ namespace Shrodinger
                 Select(item);
                 resizeItem = item;
                 dragStartWorld = CanvasToWorld(ClampCanvasLocal(
-                    evt.target == canvas ? evt.localPosition : canvas.WorldToLocal((Vector2)evt.position)));
+                    evt.target == canvas ? (Vector2)evt.localPosition : canvas.WorldToLocal((Vector2)evt.position)));
                 dragStartRect = item.Rect;
+                resizeStartCanvas = WorldToCanvas(new Vector2(item.Rect.x + item.Rect.width, item.Rect.y));
                 canvas.CapturePointer(evt.pointerId);
                 evt.StopPropagation();
             });
@@ -630,10 +679,9 @@ namespace Shrodinger
             var world = CanvasToWorld(ClampCanvasLocal(pointerLocal));
             if (resizeItem != null)
             {
-                var delta = world - dragStartWorld;
                 var rect = dragStartRect;
-                rect.width = Mathf.Max(0.2f, dragStartRect.width + delta.x);
-                rect.height = Mathf.Max(0.2f, dragStartRect.height - delta.y);
+                rect.width = Mathf.Max(0.2f, dragStartRect.width + (pointerLocal.x - resizeStartCanvas.x) / Scale);
+                rect.height = Mathf.Max(0.2f, dragStartRect.height + (pointerLocal.y - resizeStartCanvas.y) / Scale);
                 resizeItem.Rect = rect;
                 resizeItem.Unplaced = false;
                 if (resizeItem.Kind == Tool.Dialog && itemViews.TryGetValue(resizeItem, out var resizeView))
@@ -854,6 +902,7 @@ namespace Shrodinger
             dialogSpeakerField?.SetEnabled(isDialog);
             dialogPortraitField?.SetEnabled(isDialog);
             dialogTextField?.SetEnabled(isDialog);
+            dialogEditButton?.SetEnabled(isDialog);
 
             if (selected == null)
             {
@@ -990,6 +1039,159 @@ namespace Shrodinger
             PlayerPrefs.DeleteKey(dialog.SeenKey);
             PlayerPrefs.Save();
             SetStatus("НЕ СОХРАНЕНО");
+        }
+
+        private void OpenDialogEditor()
+        {
+            if (selected?.Kind != Tool.Dialog || selected.Dialog == null || dialogEditorModal == null)
+            {
+                SetStatus("СНАЧАЛА ВЫБЕРИ ДИАЛОГ");
+                return;
+            }
+
+            dialogEditorItem = selected;
+            dialogEditorSpeaker?.SetValueWithoutNotify(selected.Dialog.Speaker ?? string.Empty);
+            dialogEditorPortrait?.SetValueWithoutNotify(selected.Dialog.Portrait == "VirtualIdol" ? "ИДА" : "БИО");
+            dialogEditorText?.SetValueWithoutNotify(selected.Dialog.Text ?? string.Empty);
+            dialogEditorModal.style.display = DisplayStyle.Flex;
+            dialogEditorSpeaker?.Focus();
+        }
+
+        private void SaveDialogEditor()
+        {
+            if (dialogEditorItem?.Dialog == null)
+            {
+                CloseDialogEditor();
+                return;
+            }
+
+            PushUndo();
+            var dialog = dialogEditorItem.Dialog;
+            if (string.IsNullOrEmpty(dialog.HintId))
+            {
+                dialog.HintId = "editor." + Guid.NewGuid().ToString("N");
+            }
+
+            dialog.Speaker = dialogEditorSpeaker?.value ?? string.Empty;
+            dialog.Portrait = dialogEditorPortrait?.value == "ИДА" ? "VirtualIdol" : "BioAndroid";
+            dialog.Text = dialogEditorText?.value ?? string.Empty;
+            PlayerPrefs.DeleteKey(dialog.SeenKey);
+            PlayerPrefs.Save();
+            CloseDialogEditor();
+            RefreshFields();
+            SetStatus("ДИАЛОГ СОХРАНЁН");
+        }
+
+        private void DeleteDialogFromEditor()
+        {
+            var item = dialogEditorItem;
+            CloseDialogEditor();
+            if (item != null)
+            {
+                selected = item;
+                DeleteSelectedItem();
+            }
+        }
+
+        private void CloseDialogEditor()
+        {
+            dialogEditorItem = null;
+            if (dialogEditorModal != null)
+            {
+                dialogEditorModal.style.display = DisplayStyle.None;
+            }
+        }
+
+        private void CopySelected()
+        {
+            if (selected == null)
+            {
+                SetStatus("НЕЧЕГО КОПИРОВАТЬ");
+                return;
+            }
+
+            hasClipboard = true;
+            clipboardKind = selected.Kind;
+            clipboardRect = selected.Rect;
+            clipboardUnplaced = selected.Unplaced;
+            clipboardObserver = selected.Observer == null
+                ? null
+                : JsonUtility.FromJson<ObserverDefinition>(JsonUtility.ToJson(selected.Observer));
+            clipboardDialog = selected.Dialog == null
+                ? null
+                : JsonUtility.FromJson<DialogDefinition>(JsonUtility.ToJson(selected.Dialog));
+            SetStatus("СКОПИРОВАНО");
+        }
+
+        private void PasteClipboard()
+        {
+            if (!hasClipboard)
+            {
+                SetStatus("БУФЕР ПУСТ");
+                return;
+            }
+
+            PushUndo();
+            const float offset = 0.5f;
+            switch (clipboardKind)
+            {
+                case Tool.Start:
+                    working.Start = ClampToRoom(new Vector2(clipboardRect.x + offset, clipboardRect.y + offset));
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == Tool.Start));
+                    break;
+                case Tool.Goal:
+                    working.Goal = new Rect(clipboardRect.x + offset, clipboardRect.y + offset, clipboardRect.width, clipboardRect.height);
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == Tool.Goal));
+                    break;
+                case Tool.Observer:
+                    if (clipboardObserver == null)
+                    {
+                        return;
+                    }
+
+                    var observer = JsonUtility.FromJson<ObserverDefinition>(JsonUtility.ToJson(clipboardObserver));
+                    observer.A += new Vector2(offset, offset);
+                    observer.B += new Vector2(offset, offset);
+                    AppendObserver(observer);
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == Tool.Observer && candidate.Index == working.Observers.Length - 1));
+                    break;
+                case Tool.Dialog:
+                    if (clipboardDialog == null)
+                    {
+                        return;
+                    }
+
+                    var dialog = JsonUtility.FromJson<DialogDefinition>(JsonUtility.ToJson(clipboardDialog));
+                    dialog.HintId = "editor." + Guid.NewGuid().ToString("N");
+                    if (clipboardUnplaced)
+                    {
+                        dialog.Trigger = Rect.zero;
+                    }
+                    else
+                    {
+                        dialog.Trigger = new Rect(
+                            dialog.Trigger.x + offset,
+                            dialog.Trigger.y + offset,
+                            dialog.Trigger.width,
+                            dialog.Trigger.height);
+                    }
+
+                    AppendDialog(dialog);
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == Tool.Dialog && candidate.Index == working.Dialogs.Length - 1));
+                    break;
+                default:
+                    var rect = new Rect(clipboardRect.x + offset, clipboardRect.y + offset, clipboardRect.width, clipboardRect.height);
+                    AppendRect(clipboardKind, rect);
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == clipboardKind && candidate.Index == Count(clipboardKind) - 1));
+                    break;
+            }
+
+            SetStatus("ВСТАВЛЕНО");
         }
 
         private void OnObserverFieldChanged()
@@ -1324,7 +1526,7 @@ namespace Shrodinger
             }
 
             RestoreSnapshot(snapshot);
-            SetStatus("ОТМЕНА");
+            SetStatus("ОТМЕНА — НАЖМИ СОХРАНИТЬ");
         }
 
         private void Redo()
@@ -1344,7 +1546,7 @@ namespace Shrodinger
             }
 
             RestoreSnapshot(snapshot);
-            SetStatus("ПОВТОР");
+            SetStatus("ПОВТОР — НАЖМИ СОХРАНИТЬ");
         }
 
         private void RestoreSnapshot(Snapshot snapshot)
@@ -1376,9 +1578,7 @@ namespace Shrodinger
 
             RefreshFields();
             restoring = false;
-            LevelRepository.Save();
         }
-
         private void OnEditorKeyDown(KeyDownEvent evt)
         {
             if (restoring || evt == null)
@@ -1386,7 +1586,21 @@ namespace Shrodinger
                 return;
             }
 
+            var modalOpen = dialogEditorModal != null
+                            && dialogEditorModal.style.display.value == DisplayStyle.Flex;
             if (!evt.ctrlKey && !evt.commandKey)
+            {
+                if (!modalOpen && evt.keyCode == KeyCode.Delete)
+                {
+                    evt.StopPropagation();
+                    evt.PreventDefault();
+                    DeleteSelectedItem();
+                }
+
+                return;
+            }
+
+            if (modalOpen && (evt.keyCode == KeyCode.C || evt.keyCode == KeyCode.V))
             {
                 return;
             }
@@ -1402,6 +1616,18 @@ namespace Shrodinger
                 evt.StopPropagation();
                 evt.PreventDefault();
                 Redo();
+            }
+            else if (evt.keyCode == KeyCode.C)
+            {
+                evt.StopPropagation();
+                evt.PreventDefault();
+                CopySelected();
+            }
+            else if (evt.keyCode == KeyCode.V)
+            {
+                evt.StopPropagation();
+                evt.PreventDefault();
+                PasteClipboard();
             }
         }
 
@@ -1495,3 +1721,4 @@ namespace Shrodinger
             (CanvasHeight - working.Room.height * Scale) * 0.5f);
     }
 }
+
