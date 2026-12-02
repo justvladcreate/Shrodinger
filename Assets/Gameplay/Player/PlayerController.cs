@@ -8,6 +8,8 @@ namespace Shrodinger
         public event Action<PlayerController> WallTouched;
         public event Action<PlayerController> GoalReached;
         public event Action<PlayerController> HazardTouched;
+        public event Action<PlayerController> BoundaryTouched;
+        public event Action<PlayerController> DoorTouched;
 
         public bool IsClone { get; private set; }
         public bool IsControlled { get; private set; }
@@ -21,7 +23,8 @@ namespace Shrodinger
 
         private Rect bounds;
         private float ignoreTriggersUntil;
-        private bool hazardReported;
+        private float ignoreWallsUntil;
+        private bool boundaryReported;
 
         public void Initialize(bool clone, Rect levelBounds)
         {
@@ -40,18 +43,7 @@ namespace Shrodinger
                 Body.interpolation = RigidbodyInterpolation2D.Interpolate;
             }
 
-            if (Collider != null)
-            {
-                Collider.isTrigger = clone;
-            }
-
-            if (Renderer != null)
-            {
-                Renderer.color = clone
-                    ? new Color(0.35f, 0.95f, 0.83f, 1f)
-                    : new Color(0.55f, 0.76f, 1f, 1f);
-                Renderer.sortingOrder = clone ? 12 : 10;
-            }
+            ApplyActiveLook();
         }
 
         public void SetControlled(bool controlled)
@@ -98,6 +90,48 @@ namespace Shrodinger
             transform.localScale = Vector3.one * 0.78f;
         }
 
+        public void ReviveAsActive()
+        {
+            IsFrozen = false;
+            IsControlled = true;
+            boundaryReported = false;
+
+            if (Body != null)
+            {
+                Body.simulated = true;
+                Body.linearVelocity = Vector2.zero;
+            }
+
+            if (Collider != null)
+            {
+                Collider.enabled = true;
+                Collider.isTrigger = IsClone;
+            }
+
+            ApplyActiveLook();
+            transform.localScale = Vector3.one * 0.85f;
+            ignoreWallsUntil = Time.time + 0.3f;
+            SetSpawnGrace(0.25f);
+        }
+
+        private void ApplyActiveLook()
+        {
+            if (Collider != null)
+            {
+                Collider.isTrigger = IsClone;
+            }
+
+            if (Renderer == null)
+            {
+                return;
+            }
+
+            Renderer.color = IsClone
+                ? new Color(0.35f, 0.95f, 0.83f, 1f)
+                : new Color(0.55f, 0.76f, 1f, 1f);
+            Renderer.sortingOrder = IsClone ? 12 : 10;
+        }
+
         private void FixedUpdate()
         {
             if (!IsControlled || IsFrozen || Body == null)
@@ -110,21 +144,22 @@ namespace Shrodinger
 
         private void Update()
         {
-            if (!IsControlled || IsFrozen || hazardReported)
+            if (!IsControlled || IsFrozen || boundaryReported)
             {
                 return;
             }
 
-            if (!bounds.Contains((Vector2)transform.position))
+            var position = Body != null ? Body.position : (Vector2)transform.position;
+            if (!bounds.Contains(position))
             {
-                hazardReported = true;
-                HazardTouched?.Invoke(this);
+                boundaryReported = true;
+                BoundaryTouched?.Invoke(this);
             }
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            if (!IsControlled || IsFrozen)
+            if (!IsControlled || IsFrozen || Time.time < ignoreWallsUntil)
             {
                 return;
             }
@@ -132,6 +167,12 @@ namespace Shrodinger
             if (collision.collider.GetComponent<Wall>() != null)
             {
                 WallTouched?.Invoke(this);
+                return;
+            }
+
+            if (collision.collider.GetComponent<Door>() != null)
+            {
+                DoorTouched?.Invoke(this);
             }
         }
 
@@ -156,7 +197,6 @@ namespace Shrodinger
 
             if (other.GetComponent<HazardZone>() != null)
             {
-                hazardReported = true;
                 HazardTouched?.Invoke(this);
             }
         }

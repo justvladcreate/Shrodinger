@@ -24,6 +24,22 @@ namespace Shrodinger.Tests
             }
         }
 
+        [Test]
+        public void LevelDatabaseJsonRoundTripPreservesMechanics()
+        {
+            var database = new LevelDatabase { Levels = LevelDefaults.Create() };
+            var json = JsonUtility.ToJson(database);
+            var copy = JsonUtility.FromJson<LevelDatabase>(json);
+
+            Assert.IsNotNull(copy);
+            Assert.AreEqual(database.Levels.Count, copy.Levels.Count);
+            Assert.AreEqual(database.Levels[0].Walls.Length, copy.Levels[0].Walls.Length);
+            Assert.AreEqual(database.Levels[0].Dialogs.Length, copy.Levels[0].Dialogs.Length);
+            Assert.AreEqual(database.Levels[0].Observers.Length, copy.Levels[0].Observers.Length);
+            Assert.AreEqual(database.Levels[0].EntanglementFields[0], copy.Levels[0].EntanglementFields[0]);
+            Assert.AreEqual(database.Levels[1].PressurePlates[0], copy.Levels[1].PressurePlates[0]);
+        }
+
         [UnityTest]
         public IEnumerator AllScreensAreLoaded()
         {
@@ -43,7 +59,9 @@ namespace Shrodinger.Tests
                          "screen-hud",
                          "screen-pause",
                          "screen-lose",
-                         "screen-transition"
+                         "screen-transition",
+                         "screen-dialog",
+                         "screen-editor"
                      })
             {
                 Assert.IsNotNull(bootstrap.UI.Root.Q(screenName), screenName);
@@ -52,6 +70,35 @@ namespace Shrodinger.Tests
             var menu = bootstrap.UI.Root.Q("screen-menu");
             Assert.Greater(menu.layout.height, 0f);
             Assert.Greater(bootstrap.UI.Root.Q<Button>("play-button").worldBound.height, 0f);
+            Assert.IsNotNull(bootstrap.UI.Root.Q("editor-canvas"));
+            Assert.IsNotNull(bootstrap.UI.Root.Q("editor-level-list"));
+        }
+
+        [UnityTest]
+        public IEnumerator EditorOpensAndCanSelectALevel()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.ShowEditor();
+            yield return null;
+            Assert.AreEqual(GamePhase.Editor, bootstrap.Phase);
+
+            bootstrap.UI.Editor.SelectLevel(1);
+            yield return null;
+            var canvas = bootstrap.UI.Root.Q("editor-canvas");
+            Assert.IsNotNull(canvas);
+            Assert.Greater(canvas.childCount, 0);
+            Assert.GreaterOrEqual(LevelCatalog.Count, 3);
+        }
+
+        [UnityTest]
+        public IEnumerator AudioAssetsLoad()
+        {
+            yield return null;
+            Assert.IsNotNull(AudioManager.Instance);
+            Assert.IsTrue(AudioManager.Instance.HasMusic);
+            Assert.IsTrue(AudioManager.Instance.HasSfx);
         }
 
         [UnityTest]
@@ -151,7 +198,7 @@ namespace Shrodinger.Tests
         }
 
         [UnityTest]
-        public IEnumerator SciFiTrialCanBeCompletedThroughItsTilemapWall()
+        public IEnumerator ThirdLevelUsesProceduralTilesAndCanBeCompleted()
         {
             yield return null;
             var bootstrap = GameBootstrap.Instance;
@@ -160,16 +207,13 @@ namespace Shrodinger.Tests
 
             bootstrap.StartLevelForTests(2);
             yield return null;
-            var wall = bootstrap.CurrentLevel.Root.GetComponentInChildren<Wall>();
-            Assert.IsNotNull(wall);
-            Assert.IsNotNull(wall.GetComponent<UnityEngine.Tilemaps.TilemapCollider2D>());
+            var level = bootstrap.CurrentLevel;
+            Assert.IsNotNull(level.Root.transform.Find("Room"));
+            Assert.AreEqual("Floor_Panel", level.Root.transform.Find("Room").GetComponentInChildren<SpriteRenderer>().sprite.name);
 
-            bootstrap.ActivePlayer.Body.position = new Vector2(-1.3f, 1f);
+            bootstrap.ActivePlayer.Body.position = LevelCatalog.Get(2).Goal.center;
             Physics2D.SyncTransforms();
-            bootstrap.SetMoveInputForTests(Vector2.right);
-
-            yield return new WaitForSecondsRealtime(1.7f);
-            Assert.AreEqual(1, bootstrap.CloneCount);
+            yield return new WaitForSecondsRealtime(0.2f);
             Assert.AreEqual(GamePhase.Transition, bootstrap.Phase);
         }
 
@@ -191,6 +235,128 @@ namespace Shrodinger.Tests
             var lose = bootstrap.UI.Root.Q("screen-lose");
             Assert.IsNotNull(lose);
             Assert.AreEqual(DisplayStyle.Flex, lose.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialDialogOpensAtLevelStartAndCanBeClosed()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            Assert.GreaterOrEqual(LevelCatalog.Get(0).Dialogs.Length, 3);
+            bootstrap.StartLevelWithDialogTests(0);
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            Assert.AreEqual(GamePhase.Dialog, bootstrap.Phase);
+            var dialog = bootstrap.UI.Root.Q("screen-dialog");
+            Assert.IsNotNull(dialog);
+            Assert.AreEqual(DisplayStyle.Flex, dialog.parent.style.display.value);
+
+            for (var i = 0; i < 5 && bootstrap.Phase == GamePhase.Dialog; i++)
+            {
+                bootstrap.AdvanceDialogForTests();
+                yield return null;
+            }
+
+            Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
+            Assert.AreEqual(DisplayStyle.None, dialog.parent.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator ObserverMakesSpottedCloneTheOnlyOne()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.StartLevelWithObserverTests(0);
+            yield return null;
+
+            bootstrap.ActivePlayer.Body.position = new Vector2(5.5f, 1.2f);
+            Physics2D.SyncTransforms();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            Assert.AreEqual(1, bootstrap.CurrentLevel.Players.Count);
+            Assert.AreEqual(bootstrap.ActivePlayer, bootstrap.CurrentLevel.Players[0]);
+            Assert.AreEqual(0, bootstrap.CloneCount);
+            Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
+        }
+
+        [UnityTest]
+        public IEnumerator EntanglementFieldReturnsControlToTheFirstClone()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.StartLevelWithFieldTests(0);
+            yield return null;
+
+            var original = bootstrap.ActivePlayer;
+            original.Body.position = new Vector2(-1.2f, 0f);
+            Physics2D.SyncTransforms();
+            bootstrap.SetMoveInputForTests(Vector2.right);
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(1, bootstrap.CloneCount);
+            Assert.IsTrue(bootstrap.ActivePlayer.IsClone);
+
+            var activeClone = bootstrap.ActivePlayer;
+            activeClone.Body.position = LevelCatalog.Get(0).EntanglementFields[0].center;
+            Physics2D.SyncTransforms();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            Assert.AreEqual(1, bootstrap.CurrentLevel.Players.Count);
+            Assert.IsTrue(bootstrap.ActivePlayer.IsClone);
+            Assert.AreEqual(0, bootstrap.CloneCount);
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingTheUniverseRemovesCloneAndRestoresPrevious()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.StartLevelForTests(0);
+            yield return null;
+
+            var original = bootstrap.ActivePlayer;
+            original.Body.position = new Vector2(-1.2f, 0f);
+            Physics2D.SyncTransforms();
+            bootstrap.SetMoveInputForTests(Vector2.right);
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(1, bootstrap.CloneCount);
+            var clone = bootstrap.ActivePlayer;
+
+            clone.Body.position = new Vector2(9.5f, 0f);
+            Physics2D.SyncTransforms();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            Assert.AreEqual(bootstrap.ActivePlayer, original);
+            Assert.IsFalse(bootstrap.ActivePlayer.IsClone);
+            Assert.AreEqual(1, bootstrap.CurrentLevel.Players.Count);
+            var toast = bootstrap.UI.Root.Q<Label>("hud-toast");
+            Assert.IsNotNull(toast);
+            Assert.AreEqual(DisplayStyle.Flex, toast.style.display.value);
+            StringAssert.Contains("покинул границы", toast.text);
+        }
+
+        [UnityTest]
+        public IEnumerator PressurePlateOpensDoor()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.StartLevelForTests(1);
+            yield return null;
+
+            var level = bootstrap.CurrentLevel;
+            Assert.Greater(level.PressurePlates.Count, 0);
+            Assert.Greater(level.Doors.Count, 0);
+            Assert.IsFalse(level.Doors[0].IsOpen);
+
+            bootstrap.ActivePlayer.Body.position = level.Definition.PressurePlates[0].center;
+            Physics2D.SyncTransforms();
+            yield return new WaitForSecondsRealtime(0.15f);
+
+            Assert.IsTrue(level.Doors[0].IsOpen);
         }
     }
 }

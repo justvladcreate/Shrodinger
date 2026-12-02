@@ -1,0 +1,18 @@
+.dialog--story {
+    width: 920px;
+    min-height: 420px;
+    align-items: flex-start;
+}
+
+.dialog__text {
+    color: rgb(226, 232, 240);
+    font-size: 30px;
+    white-space: normal;
+    margin-top: 18px;
+    margin-bottom: 28px;
+}
+
+.dialog__next {
+    width: 320px;
+    align-self: flex-end;
+}

@@ -17,8 +17,11 @@ namespace Shrodinger
         public event Action MenuRequested;
         public event Action NextRequested;
         public event Action<int> LevelRequested;
+        public event Action EditorRequested;
+        public event Action DialogNextRequested;
 
         public VisualElement Root { get; private set; }
+        public EditorScreen Editor => editor;
 
         private MenuScreen menu;
         private LevelSelectScreen levelSelect;
@@ -26,6 +29,8 @@ namespace Shrodinger
         private PauseScreen pause;
         private LoseScreen lose;
         private TransitionScreen transition;
+        private DialogScreen dialog;
+        private EditorScreen editor;
 
         public void Build()
         {
@@ -82,11 +87,13 @@ namespace Shrodinger
             menu = new MenuScreen(
                 LoadScreen("Screen_Menu"),
                 () => PlayRequested?.Invoke(),
+                () => EditorRequested?.Invoke(),
                 () => QuitRequested?.Invoke());
             levelSelect = new LevelSelectScreen(
                 LoadScreen("Screen_LevelSelect"),
                 index => LevelRequested?.Invoke(index),
-                () => BackRequested?.Invoke());
+                () => BackRequested?.Invoke(),
+                () => EditorRequested?.Invoke());
             hud = new HudScreen(
                 LoadScreen("Screen_Hud"),
                 () => PauseRequested?.Invoke());
@@ -103,6 +110,14 @@ namespace Shrodinger
                 LoadScreen("Screen_Transition"),
                 () => NextRequested?.Invoke(),
                 () => MenuRequested?.Invoke());
+            dialog = new DialogScreen(
+                LoadScreen("Screen_Dialog"),
+                () => DialogNextRequested?.Invoke());
+            editor = new EditorScreen(
+                LoadScreen("Screen_Editor"),
+                () => MenuRequested?.Invoke(),
+                index => LevelRequested?.Invoke(index),
+                () => BackRequested?.Invoke());
 
             Root.Add(menu.Root);
             Root.Add(levelSelect.Root);
@@ -110,6 +125,12 @@ namespace Shrodinger
             Root.Add(pause.Root);
             Root.Add(lose.Root);
             Root.Add(transition.Root);
+            Root.Add(dialog.Root);
+            Root.Add(editor.Root);
+
+            Root.RegisterCallback<PointerDownEvent>(
+                _ => AudioManager.Instance?.PlayClick(),
+                TrickleDown.TrickleDown);
 
             ApplyFont();
         }
@@ -137,6 +158,7 @@ namespace Shrodinger
         {
             lose.Hide();
             transition.Hide();
+            dialog.Hide();
             pause.Show();
         }
 
@@ -144,6 +166,7 @@ namespace Shrodinger
         {
             pause.Hide();
             transition.Hide();
+            dialog.Hide();
             lose.Show();
         }
 
@@ -151,8 +174,32 @@ namespace Shrodinger
         {
             pause.Hide();
             lose.Hide();
+            dialog.Hide();
             transition.SetContent(hasNext, next);
             transition.Show();
+        }
+
+        public void ShowDialog(DialogDefinition definition)
+        {
+            menu.Hide();
+            levelSelect.Hide();
+            editor.Hide();
+            pause.Hide();
+            lose.Hide();
+            transition.Hide();
+            dialog.SetContent(definition);
+            dialog.Show();
+        }
+
+        public void HideDialog()
+        {
+            dialog.Hide();
+        }
+
+        public void ShowEditor()
+        {
+            HideAll();
+            editor.Show();
         }
 
         public void HideOverlays()
@@ -160,11 +207,22 @@ namespace Shrodinger
             pause.Hide();
             lose.Hide();
             transition.Hide();
+            dialog.Hide();
         }
 
         public void SetCloneCount(int clones)
         {
             hud.SetCloneCount(clones);
+        }
+
+        public void ShowToast(string text)
+        {
+            hud.ShowToast(text);
+        }
+
+        public void HideToast()
+        {
+            hud.HideToast();
         }
 
         private void HideAll()
@@ -175,6 +233,8 @@ namespace Shrodinger
             pause.Hide();
             lose.Hide();
             transition.Hide();
+            dialog.Hide();
+            editor.Hide();
         }
 
         private static VisualTreeAsset LoadScreen(string name)

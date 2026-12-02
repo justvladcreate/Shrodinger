@@ -7,6 +7,8 @@ namespace Shrodinger
         Playing,
         Paused,
         Lost,
-        Transition
+        Transition,
+        Dialog,
+        Editor
     }
 }

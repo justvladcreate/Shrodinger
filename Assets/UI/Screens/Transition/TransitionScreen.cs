@@ -30,8 +30,9 @@ namespace Shrodinger
 
             if (subtitle != null)
             {
+                var number = LevelCatalog.IndexOf(next) + 1;
                 subtitle.text = hasNext
-                    ? $"Следующий: {next.Index} • {next.Name}"
+                    ? $"Следующий: {number:00} • {next.Name}"
                     : "Все уровни пройдены.";
             }
 

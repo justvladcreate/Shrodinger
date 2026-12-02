@@ -15,13 +15,23 @@ namespace Shrodinger
             cameraComponent = GetComponent<Camera>();
         }
 
-        public void SetTarget(Transform target)
+        public void SetTarget(Transform target, bool snap = false)
         {
             Target = target;
-            if (Target != null)
+            if (snap)
             {
-                transform.position = new Vector3(Target.position.x, Target.position.y, -10f);
+                SnapToTarget();
             }
+        }
+
+        public void SnapToTarget()
+        {
+            if (Target == null)
+            {
+                return;
+            }
+
+            transform.position = new Vector3(Target.position.x, Target.position.y, -10f);
         }
 
         public void SetBounds(Rect bounds)

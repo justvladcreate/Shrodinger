@@ -2,6 +2,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="Screen_Hud.uss" />
     <ui:VisualElement name="screen-hud" class="hud">
+        <ui:Label name="hud-toast" text="" class="hud__toast" picking-mode="Ignore" />
         <ui:VisualElement class="hud__top">
             <ui:VisualElement class="hud__level">
                 <ui:Label name="hud-level-index" text="УРОВЕНЬ 01" class="hud__eyebrow" />

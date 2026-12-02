@@ -11,18 +11,33 @@ namespace Shrodinger
 
         private readonly Transform parent;
         private readonly List<PlayerController> players = new List<PlayerController>();
+        private readonly List<Observer> observers = new List<Observer>();
+        private readonly List<EntanglementField> entanglementFields = new List<EntanglementField>();
+        private readonly List<EntanglementSwitch> entanglementSwitches = new List<EntanglementSwitch>();
+        private readonly List<PressurePlate> pressurePlates = new List<PressurePlate>();
+        private readonly List<Door> doors = new List<Door>();
+        private readonly List<DialogTrigger> dialogs = new List<DialogTrigger>();
 
         public LevelDefinition Definition { get; }
         public GameObject Root { get; }
         public PlayerController Player { get; private set; }
         public IReadOnlyList<PlayerController> Players => players;
+        public IReadOnlyList<Observer> Observers => observers;
+        public IReadOnlyList<EntanglementField> EntanglementFields => entanglementFields;
+        public IReadOnlyList<EntanglementSwitch> EntanglementSwitches => entanglementSwitches;
+        public IReadOnlyList<PressurePlate> PressurePlates => pressurePlates;
+        public IReadOnlyList<Door> Doors => doors;
+        public IReadOnlyList<DialogTrigger> DialogTriggers => dialogs;
+
+        public PlayerController FirstClone => players.Count > 1 ? players[1] : null;
 
         public LevelRuntime(LevelDefinition definition, Transform parent)
         {
             Definition = definition;
+            definition.EnsureCollections();
             this.parent = parent;
 
-            Root = new GameObject($"Level {definition.Index} - {definition.Name}");
+            Root = new GameObject($"Level - {definition.Name}");
             Root.transform.SetParent(parent, false);
 
             if (string.IsNullOrEmpty(definition.LayoutResource))
@@ -42,6 +57,13 @@ namespace Shrodinger
 
                 Object.Instantiate(layout, Root.transform, false);
             }
+
+            CreateDoors();
+            CreatePressurePlates();
+            CreateEntanglementFields();
+            CreateEntanglementSwitches();
+            CreateObservers();
+            CreateDialogs();
             Player = CreatePlayer(definition.Start, false);
         }
 
@@ -50,6 +72,29 @@ namespace Shrodinger
             var clone = CreatePlayer(position, true);
             clone.SetSpawnGrace(0.2f);
             return clone;
+        }
+
+        public void RemovePlayer(PlayerController player)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            players.Remove(player);
+            player.gameObject.SetActive(false);
+            Object.Destroy(player.gameObject);
+        }
+
+        public void RemovePlayersExcept(params PlayerController[] keep)
+        {
+            foreach (var player in players.ToArray())
+            {
+                if (!keep.Contains(player))
+                {
+                    RemovePlayer(player);
+                }
+            }
         }
 
         public void Dispose()
@@ -134,6 +179,127 @@ namespace Shrodinger
             }
         }
 
+        private void CreateDoors()
+        {
+            foreach (var doorRect in Definition.Doors)
+            {
+                var doorObject = CreateTiledRect("Door", doorRect, "Wall_Top", new Color(0.95f, 0.75f, 0.35f, 1f), 3);
+                var collider = doorObject.AddComponent<BoxCollider2D>();
+                collider.size = doorRect.size;
+                var door = doorObject.AddComponent<Door>();
+                door.Initialize();
+                doors.Add(door);
+            }
+        }
+
+        private void CreatePressurePlates()
+        {
+            foreach (var plateRect in Definition.PressurePlates)
+            {
+                var plateObject = CreateTiledRect("Pressure Plate", plateRect, "Floor_Panel", new Color(0.98f, 0.72f, 0.28f, 1f), 1);
+                var collider = plateObject.AddComponent<BoxCollider2D>();
+                collider.size = plateRect.size;
+                collider.isTrigger = true;
+                var plate = plateObject.AddComponent<PressurePlate>();
+                plate.Initialize(plateObject.GetComponentInChildren<SpriteRenderer>());
+                plate.Pressed += OpenAllDoors;
+                pressurePlates.Add(plate);
+            }
+        }
+
+        private void CreateEntanglementFields()
+        {
+            foreach (var fieldRect in Definition.EntanglementFields)
+            {
+                var fieldObject = CreateTiledRect("Entanglement Field", fieldRect, "Amber_TraceHorizontal", new Color(0.3f, 0.95f, 0.95f, 0.55f), 1);
+                var collider = fieldObject.AddComponent<BoxCollider2D>();
+                collider.size = fieldRect.size;
+                collider.isTrigger = true;
+                var field = fieldObject.AddComponent<EntanglementField>();
+                field.Initialize(collider, fieldObject.GetComponentInChildren<SpriteRenderer>());
+                entanglementFields.Add(field);
+            }
+        }
+
+        private void CreateEntanglementSwitches()
+        {
+            foreach (var switchRect in Definition.EntanglementSwitches)
+            {
+                var switchObject = CreateScaledRect("Entanglement Switch", switchRect, "Amber_PortalCenter", new Color(0.3f, 1f, 0.85f, 1f), 4);
+                var collider = switchObject.AddComponent<BoxCollider2D>();
+                collider.size = switchRect.size;
+                collider.isTrigger = true;
+                var fieldSwitch = switchObject.AddComponent<EntanglementSwitch>();
+                fieldSwitch.Initialize(switchObject.GetComponentInChildren<SpriteRenderer>());
+                fieldSwitch.Activated += DisableAllFields;
+                entanglementSwitches.Add(fieldSwitch);
+            }
+        }
+
+        private void CreateObservers()
+        {
+            foreach (var observerDefinition in Definition.Observers)
+            {
+                var observerObject = CreateShape("Observer", observerDefinition.A);
+                var body = AddTileArt(observerObject, "Red_HazardCenter", 6);
+                body.transform.localScale = Vector3.one * 0.8f;
+                body.color = new Color(1f, 0.5f, 0.22f, 1f);
+
+                var coneObject = new GameObject("Vision");
+                coneObject.transform.SetParent(observerObject.transform, false);
+                var cone = coneObject.AddComponent<SpriteRenderer>();
+                cone.sprite = PrimitiveSprites.Cone;
+                cone.color = new Color(1f, 0.55f, 0.2f, 0.18f);
+                cone.sortingOrder = -1;
+                coneObject.transform.localScale = Vector3.one * (observerDefinition.VisionRange * 0.5f);
+
+                CreatePatrolLine(observerDefinition);
+
+                var observer = observerObject.AddComponent<Observer>();
+                observer.Initialize(observerDefinition, coneObject.transform, body);
+                observers.Add(observer);
+            }
+        }
+
+        private void CreateDialogs()
+        {
+            foreach (var dialog in Definition.Dialogs)
+            {
+                var zone = dialog.Trigger;
+                if (zone.width <= 0f || zone.height <= 0f)
+                {
+                    zone = new Rect(Definition.Start.x - 1f, Definition.Start.y - 1f, 2f, 2f);
+                }
+
+                var triggerObject = CreateShape("Dialog Trigger", zone.center);
+                var collider = triggerObject.AddComponent<BoxCollider2D>();
+                collider.size = zone.size;
+                collider.isTrigger = true;
+                var trigger = triggerObject.AddComponent<DialogTrigger>();
+                trigger.Initialize(dialog);
+                dialogs.Add(trigger);
+            }
+        }
+
+        private void CreatePatrolLine(ObserverDefinition observerDefinition)
+        {
+            var length = Vector2.Distance(observerDefinition.A, observerDefinition.B);
+            if (length < 0.1f)
+            {
+                return;
+            }
+
+            var center = (observerDefinition.A + observerDefinition.B) * 0.5f;
+            var line = CreateShape("Patrol Path", center);
+            line.transform.localScale = new Vector3(length, 0.035f, 1f);
+            var direction = observerDefinition.B - observerDefinition.A;
+            line.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+            var renderer = line.AddComponent<SpriteRenderer>();
+            renderer.sprite = PrimitiveSprites.Square;
+            renderer.color = new Color(1f, 0.55f, 0.2f, 0.18f);
+            renderer.sortingOrder = -2;
+        }
+
         private GameObject CreateZone(string name, Rect rect, string spriteName)
         {
             var zone = CreateShape(name, rect.center);
@@ -145,6 +311,26 @@ namespace Shrodinger
             collider.size = rect.size;
             collider.isTrigger = true;
             return zone;
+        }
+
+        private GameObject CreateTiledRect(string name, Rect rect, string spriteName, Color color, int sortingOrder)
+        {
+            var shape = CreateShape(name, rect.center);
+            var renderer = AddTileArt(shape, spriteName, sortingOrder);
+            renderer.drawMode = SpriteDrawMode.Tiled;
+            renderer.size = rect.size;
+            renderer.color = color;
+            return shape;
+        }
+
+        private GameObject CreateScaledRect(string name, Rect rect, string spriteName, Color color, int sortingOrder)
+        {
+            var shape = CreateShape(name, rect.center);
+            var renderer = AddTileArt(shape, spriteName, sortingOrder);
+            var artSize = renderer.sprite.bounds.size;
+            renderer.transform.localScale = new Vector3(rect.width / artSize.x, rect.height / artSize.y, 1f);
+            renderer.color = color;
+            return shape;
         }
 
         private GameObject CreateShape(string name, Vector2 center)
@@ -161,9 +347,30 @@ namespace Shrodinger
             var art = new GameObject("Tile Art");
             art.transform.SetParent(shape.transform, false);
             var renderer = art.AddComponent<SpriteRenderer>();
-            renderer.sprite = dungeonSprites[spriteName];
+            if (!dungeonSprites.TryGetValue(spriteName, out var sprite))
+            {
+                sprite = PrimitiveSprites.Square;
+            }
+
+            renderer.sprite = sprite;
             renderer.sortingOrder = sortingOrder;
             return renderer;
+        }
+
+        private void OpenAllDoors()
+        {
+            foreach (var door in doors)
+            {
+                door.Open();
+            }
+        }
+
+        private void DisableAllFields()
+        {
+            foreach (var field in entanglementFields)
+            {
+                field.Disable();
+            }
         }
     }
 }

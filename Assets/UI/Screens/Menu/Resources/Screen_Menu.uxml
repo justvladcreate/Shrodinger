@@ -11,6 +11,7 @@
             <ui:Label text="Ты — клон. Стены больше не преграда." class="subtitle" />
             <ui:VisualElement class="button-stack">
                 <ui:Button name="play-button" text="ИГРАТЬ" class="button button--primary" />
+                <ui:Button name="editor-button" text="РЕДАКТОР" class="button" />
                 <ui:Button name="quit-button" text="ВЫЙТИ" class="button button--ghost" />
             </ui:VisualElement>
         </ui:VisualElement>

@@ -1,0 +1,198 @@
+.editor {
+    background-color: rgb(7, 11, 22);
+}
+
+.editor__top {
+    height: 84px;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 24px;
+    padding-right: 24px;
+    background-color: rgb(12, 19, 35);
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(38, 54, 82);
+}
+
+.editor__name {
+    width: 320px;
+    margin-left: 18px;
+    margin-right: 18px;
+}
+
+.editor__status {
+    flex-grow: 1;
+    color: rgb(77, 225, 195);
+    font-size: 18px;
+    -unity-text-align: middle-right;
+}
+
+.editor__body {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.editor__sidebar {
+    width: 280px;
+    padding: 16px;
+    background-color: rgb(10, 16, 29);
+    border-right-width: 2px;
+    border-right-color: rgb(38, 54, 82);
+}
+
+.editor__properties {
+    width: 280px;
+    padding: 16px;
+    background-color: rgb(10, 16, 29);
+    border-left-width: 2px;
+    border-left-color: rgb(38, 54, 82);
+}
+
+.editor__section {
+    color: rgb(77, 225, 195);
+    font-size: 17px;
+    -unity-font-style: bold;
+    margin-top: 14px;
+    margin-bottom: 8px;
+}
+
+.editor__level-list {
+    height: 190px;
+    margin-bottom: 10px;
+}
+
+.editor__row {
+    flex-direction: row;
+}
+
+.editor__row .button {
+    flex-grow: 1;
+    margin-left: 3px;
+    margin-right: 3px;
+}
+
+.editor__tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.editor__tool {
+    min-height: 42px;
+    width: 118px;
+    margin: 3px;
+    font-size: 16px;
+}
+
+.editor__help {
+    color: rgb(100, 116, 139);
+    font-size: 16px;
+    white-space: normal;
+    margin-top: 18px;
+}
+
+.editor__canvas-wrap {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(5, 9, 18);
+}
+
+.editor__canvas {
+    width: 960px;
+    height: 540px;
+    background-color: rgb(15, 25, 44);
+    border-width: 2px;
+    border-color: rgb(38, 54, 82);
+}
+
+.editor__room {
+    position: absolute;
+    background-color: rgb(22, 38, 64);
+}
+
+.editor__grid {
+    position: absolute;
+    background-color: rgba(100, 160, 220, 0.14);
+}
+
+.editor__object {
+    position: absolute;
+    min-width: 8px;
+    min-height: 8px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+.editor__object--wall {
+    background-color: rgb(54, 82, 125);
+}
+
+.editor__object--goal {
+    background-color: rgba(52, 211, 153, 0.8);
+}
+
+.editor__object--hazard {
+    background-color: rgba(248, 113, 113, 0.8);
+}
+
+.editor__object--field {
+    background-color: rgba(45, 212, 191, 0.55);
+}
+
+.editor__object--switch {
+    background-color: rgb(74, 222, 128);
+}
+
+.editor__object--plate {
+    background-color: rgb(251, 191, 36);
+}
+
+.editor__object--door {
+    background-color: rgb(251, 146, 60);
+}
+
+.editor__object--selected {
+    border-color: rgb(255, 255, 255);
+    border-width: 3px;
+}
+
+.editor__start {
+    position: absolute;
+    border-radius: 999px;
+    background-color: rgb(96, 165, 250);
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
+.editor__observer {
+    position: absolute;
+    background-color: rgb(251, 146, 60);
+    border-radius: 999px;
+    border-width: 2px;
+    border-color: rgb(255, 255, 255);
+}
+
+.editor__path {
+    position: absolute;
+    background-color: rgba(251, 146, 60, 0.55);
+}
+
+.editor__handle {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    right: -7px;
+    bottom: -7px;
+    background-color: rgb(255, 255, 255);
+}
+
+.editor__field {
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.editor__selected {
+    color: rgb(226, 232, 240);
+    font-size: 18px;
+    white-space: normal;
+    margin-bottom: 8px;
+}
