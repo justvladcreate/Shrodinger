@@ -538,11 +538,11 @@ namespace Shrodinger
 
             if (original != null)
             {
-                CollapseTo(spotted);
+                CollapseTo(original);
             }
 
             audioManager?.PlaySpotted();
-            ShowToast("Наблюдатель зафиксировал замеченное тело.");
+            ShowToast("Наблюдатель заметил копию. Управление вернулось к оригиналу.");
         }
 
         private void CollapseTo(PlayerController survivor)

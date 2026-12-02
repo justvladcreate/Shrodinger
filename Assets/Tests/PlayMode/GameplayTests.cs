@@ -12,6 +12,7 @@ namespace Shrodinger.Tests
         public void SetUp()
         {
             Time.timeScale = 1f;
+            LevelRepository.ResetToDefaults();
         }
 
         [TearDown]
@@ -349,7 +350,7 @@ namespace Shrodinger.Tests
         }
 
         [UnityTest]
-        public IEnumerator ObserverMakesSpottedCloneTheOnlyOne()
+        public IEnumerator ObserverReturnsControlToOriginalAndDeletesClone()
         {
             yield return null;
             var bootstrap = GameBootstrap.Instance;
@@ -357,12 +358,22 @@ namespace Shrodinger.Tests
             bootstrap.StartLevelWithObserverTests(0);
             yield return null;
 
-            bootstrap.ActivePlayer.Body.position = new Vector2(5.5f, 1.2f);
+            var original = bootstrap.ActivePlayer;
+            original.Body.position = new Vector2(-1.2f, 0f);
+            Physics2D.SyncTransforms();
+            bootstrap.SetMoveInputForTests(Vector2.right);
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(1, bootstrap.CloneCount);
+            Assert.IsTrue(bootstrap.ActivePlayer.IsClone);
+
+            var clone = bootstrap.ActivePlayer;
+            clone.Body.position = new Vector2(5.5f, 1.2f);
             Physics2D.SyncTransforms();
             yield return new WaitForSecondsRealtime(0.15f);
 
             Assert.AreEqual(1, bootstrap.CurrentLevel.Players.Count);
-            Assert.AreEqual(bootstrap.ActivePlayer, bootstrap.CurrentLevel.Players[0]);
+            Assert.AreEqual(bootstrap.ActivePlayer, original);
+            Assert.IsFalse(bootstrap.ActivePlayer.IsClone);
             Assert.AreEqual(0, bootstrap.CloneCount);
             Assert.AreEqual(GamePhase.Playing, bootstrap.Phase);
         }
