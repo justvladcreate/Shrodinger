@@ -7,6 +7,7 @@
             <ui:TextField name="editor-name" label="" class="editor__name" />
             <ui:Button name="editor-save-button" text="СОХРАНИТЬ" class="button button--small button--primary" />
             <ui:Button name="editor-play-button" text="ТЕСТ" class="button button--small" />
+            <ui:Button name="editor-reset-hints-button" text="СБРОСИТЬ ПОДСКАЗКИ" class="button button--small button--ghost" />
             <ui:Label name="editor-status" text="" class="editor__status" />
         </ui:VisualElement>
         <ui:VisualElement class="editor-tabs">
@@ -54,8 +55,8 @@
                 <ui:FloatField name="editor-observer-range" label="РАДИУС" class="editor__field" />
                 <ui:FloatField name="editor-observer-angle" label="УГОЛ" class="editor__field" />
                 <ui:FloatField name="editor-observer-speed" label="СКОРОСТЬ" class="editor__field" />
-                <ui:FloatField name="editor-observer-bx" label="ПУТЬ B X" class="editor__field" />
-                <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y" class="editor__field" />
+                <ui:FloatField name="editor-observer-bx" label="ПУТЬ B X (ОТНОС.)" class="editor__field" />
+                <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y (ОТНОС.)" class="editor__field" />
 
                 <ui:Label text="ДИАЛОГ" class="editor__section" />
                 <ui:TextField name="editor-dialog-speaker" label="ИМЯ" class="editor__field" />

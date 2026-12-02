@@ -86,6 +86,7 @@ namespace Shrodinger
         private Rect dragStartRect;
         private Vector2 dragStartA;
         private Vector2 dragStartB;
+        private Vector2 dragStartStart;
         private bool dragHistoryPushed;
         private bool restoring;
 
@@ -139,6 +140,7 @@ namespace Shrodinger
             Bind("editor-down-button", () => MoveLevel(1));
             Bind("editor-delete-button", DeleteLevel);
             Bind("editor-delete-object-button", DeleteSelectedItem);
+            Bind("editor-reset-hints-button", ResetHints);
 
             nameField?.RegisterValueChangedCallback(evt =>
             {
@@ -514,7 +516,8 @@ namespace Shrodinger
             {
                 Select(item);
                 resizeItem = item;
-                dragStartWorld = CanvasToWorld(canvas.WorldToLocal((Vector2)evt.position));
+                dragStartWorld = CanvasToWorld(ClampCanvasLocal(
+                    evt.target == canvas ? evt.localPosition : canvas.WorldToLocal((Vector2)evt.position)));
                 dragStartRect = item.Rect;
                 canvas.CapturePointer(evt.pointerId);
                 evt.StopPropagation();
@@ -566,12 +569,19 @@ namespace Shrodinger
             Select(item);
             dragItem = item;
             dragHistoryPushed = false;
-            dragStartWorld = CanvasToWorld(canvas.WorldToLocal((Vector2)evt.position));
+            var local = evt.target == canvas
+                ? (Vector2)evt.localPosition
+                : canvas.WorldToLocal((Vector2)evt.position);
+            dragStartWorld = CanvasToWorld(ClampCanvasLocal(local));
             dragStartRect = item.Rect;
             if (item.Kind == Tool.Observer)
             {
                 dragStartA = item.Observer.A;
                 dragStartB = item.Observer.B;
+            }
+            else if (item.Kind == Tool.Start)
+            {
+                dragStartStart = working.Start;
             }
 
             canvas.CapturePointer(evt.pointerId);
@@ -585,7 +595,10 @@ namespace Shrodinger
                 return;
             }
 
-            var local = canvas.WorldToLocal((Vector2)evt.position);
+            var local = evt.target == canvas
+                ? (Vector2)evt.localPosition
+                : canvas.WorldToLocal((Vector2)evt.position);
+            local = ClampCanvasLocal(local);
             var world = CanvasToWorld(local);
 
             if (tool == Tool.Select)
@@ -611,7 +624,10 @@ namespace Shrodinger
                 dragHistoryPushed = true;
             }
 
-            var world = CanvasToWorld(canvas.WorldToLocal((Vector2)evt.position));
+            var pointerLocal = evt.target == canvas
+                ? (Vector2)evt.localPosition
+                : canvas.WorldToLocal((Vector2)evt.position);
+            var world = CanvasToWorld(ClampCanvasLocal(pointerLocal));
             if (resizeItem != null)
             {
                 var delta = world - dragStartWorld;
@@ -639,7 +655,9 @@ namespace Shrodinger
             }
             else if (dragItem.Kind == Tool.Start)
             {
-                working.Start += move;
+                working.Start = new Vector2(
+                    Mathf.Clamp(dragStartStart.x + move.x, working.Room.xMin + 0.25f, working.Room.xMax - 0.25f),
+                    Mathf.Clamp(dragStartStart.y + move.y, working.Room.yMin + 0.25f, working.Room.yMax - 0.25f));
                 var view = itemViews[dragItem];
                 var p = WorldToCanvas(working.Start);
                 view.style.left = p.x - 11f;
@@ -681,7 +699,7 @@ namespace Shrodinger
             switch (kind)
             {
                 case Tool.Start:
-                    working.Start = world;
+                    working.Start = ClampToRoom(world);
                     RebuildCanvas();
                     return;
                 case Tool.Wall:
@@ -873,8 +891,8 @@ namespace Shrodinger
                 observerRangeField?.SetValueWithoutNotify(selected.Observer.VisionRange);
                 observerAngleField?.SetValueWithoutNotify(selected.Observer.VisionAngle);
                 observerSpeedField?.SetValueWithoutNotify(selected.Observer.Speed);
-                observerBxField?.SetValueWithoutNotify(selected.Observer.B.x);
-                observerByField?.SetValueWithoutNotify(selected.Observer.B.y);
+                observerBxField?.SetValueWithoutNotify(selected.Observer.B.x - selected.Observer.A.x);
+                observerByField?.SetValueWithoutNotify(selected.Observer.B.y - selected.Observer.A.y);
                 dialogSpeakerField?.SetValueWithoutNotify(string.Empty);
                 dialogPortraitField?.SetValueWithoutNotify("БИО");
                 dialogTextField?.SetValueWithoutNotify(string.Empty);
@@ -914,7 +932,7 @@ namespace Shrodinger
             PushUndo();
             if (selected.Kind == Tool.Start)
             {
-                working.Start = new Vector2(xField.value, yField.value);
+                working.Start = ClampToRoom(new Vector2(xField.value, yField.value));
                 if (itemViews.TryGetValue(selected, out var startView))
                 {
                     var p = WorldToCanvas(working.Start);
@@ -969,6 +987,8 @@ namespace Shrodinger
             dialog.Speaker = dialogSpeakerField?.value ?? string.Empty;
             dialog.Portrait = dialogPortraitField?.value == "ИДА" ? "VirtualIdol" : "BioAndroid";
             dialog.Text = dialogTextField?.value ?? string.Empty;
+            PlayerPrefs.DeleteKey(dialog.SeenKey);
+            PlayerPrefs.Save();
             SetStatus("НЕ СОХРАНЕНО");
         }
 
@@ -983,7 +1003,7 @@ namespace Shrodinger
             selected.Observer.VisionRange = Mathf.Max(0.5f, observerRangeField.value);
             selected.Observer.VisionAngle = Mathf.Clamp(observerAngleField.value, 5f, 360f);
             selected.Observer.Speed = Mathf.Max(0f, observerSpeedField.value);
-            selected.Observer.B = new Vector2(observerBxField.value, observerByField.value);
+            selected.Observer.B = selected.Observer.A + new Vector2(observerBxField.value, observerByField.value);
             UpdateObserverPath(selected);
             RefreshFields();
             SetStatus("НЕ СОХРАНЕНО");
@@ -1114,6 +1134,9 @@ namespace Shrodinger
                         {
                             dialog.HintId = "editor." + Guid.NewGuid().ToString("N");
                         }
+
+                        PlayerPrefs.DeleteKey(dialog.SeenKey);
+                        PlayerPrefs.Save();
                     }
 
                     break;
@@ -1131,8 +1154,36 @@ namespace Shrodinger
         private void Playtest()
         {
             CommitWorking();
+            ResetHintsFor(working);
             LevelRepository.Save();
             onPlaytest?.Invoke(selectedIndex);
+        }
+
+        private void ResetHints()
+        {
+            foreach (var level in LevelRepository.Database.Levels)
+            {
+                ResetHintsFor(level);
+            }
+
+            PlayerPrefs.Save();
+            SetStatus("ПОДСКАЗКИ СБРОШЕНЫ");
+        }
+
+        private static void ResetHintsFor(LevelDefinition level)
+        {
+            if (level?.Dialogs == null)
+            {
+                return;
+            }
+
+            foreach (var dialog in level.Dialogs)
+            {
+                if (dialog != null)
+                {
+                    PlayerPrefs.DeleteKey(dialog.SeenKey);
+                }
+            }
         }
 
         private void NewLevel()
@@ -1403,6 +1454,20 @@ namespace Shrodinger
             view.style.top = p.y;
             view.style.width = Mathf.Max(4f, rect.width * Scale);
             view.style.height = Mathf.Max(4f, rect.height * Scale);
+        }
+
+        private Vector2 ClampCanvasLocal(Vector2 local)
+        {
+            return new Vector2(
+                Mathf.Clamp(local.x, 0f, CanvasWidth),
+                Mathf.Clamp(local.y, 0f, CanvasHeight));
+        }
+
+        private Vector2 ClampToRoom(Vector2 point)
+        {
+            return new Vector2(
+                Mathf.Clamp(point.x, working.Room.xMin + 0.25f, working.Room.xMax - 0.25f),
+                Mathf.Clamp(point.y, working.Room.yMin + 0.25f, working.Room.yMax - 0.25f));
         }
 
         private Vector2 WorldToCanvas(Vector2 world)

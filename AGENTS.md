@@ -51,6 +51,8 @@
 - Тайлы уровней — `Assets/Art/SciFiDungeon/Resources/SciFiDungeon/SciFiDungeon.png`; новые уровни строить через существующие спрайты `Floor_Panel`, `Wall_Top`, `Amber_*`, `Red_*` из `LevelRuntime`.
 - Редактор: `EditorScreen` + `EditorScreen.uxml`; объекты двигаются мышью, размер — уголком, порядок/имя/удаление уровней — в левой панели, сохранение — `Сохранить`. Не ломать JSON-формат `LevelDatabase` и не удалять `levels.json` без бэкапа.
 - Undo/redo редактора — snapshot всего `LevelDatabase` + текущего уровня, лимит 100; не добавляй изменения в обход `PushUndo()`.
+- В редакторе поля `ПУТЬ B X/Y` наблюдателя — **относительно A**; поля старта клипуются комнатой, координаты мыши берутся из canvas-local позиции.
+- Кнопка `СБРОСИТЬ ПОДСКАЗКИ` чистит `PlayerPrefs` ключи диалогов; `ТЕСТ` также сбрасывает подсказки текущего уровня, иначе `SeenKey` скрывает диалог.
 
 ## Unity-правила
 - Только UI Toolkit. `com.unity.ugui` в manifest — шаблонная зависимость; Canvas/uGUI/TextMeshPro не использовать.
