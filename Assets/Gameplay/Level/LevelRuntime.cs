@@ -331,7 +331,7 @@ namespace Shrodinger
                 var zone = dialog.Trigger;
                 if (zone.width <= 0f || zone.height <= 0f)
                 {
-                    zone = new Rect(Definition.Start.x - 1f, Definition.Start.y - 1f, 2f, 2f);
+                    continue;
                 }
 
                 var triggerObject = CreateShape("Dialog Trigger", zone.center);

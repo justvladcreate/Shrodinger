@@ -7,7 +7,7 @@ namespace Shrodinger
         public static AudioManager Instance { get; private set; }
 
         public bool HasMusic => menuMusic != null && gameMusic != null;
-        public bool HasSfx => click != null && deny != null && cloneSpawn != null && cloneLost != null && spotted != null;
+        public bool HasSfx => click != null && deny != null && cloneSpawn != null && cloneLost != null && spotted != null && dialogOpen != null && dialogClose != null;
 
         private const string MusicVolumeKey = "shrodinger.musicVolume";
         private const string EffectsVolumeKey = "shrodinger.effectsVolume";
@@ -41,6 +41,8 @@ namespace Shrodinger
         private AudioClip cloneSpawn;
         private AudioClip cloneLost;
         private AudioClip spotted;
+        private AudioClip dialogOpen;
+        private AudioClip dialogClose;
 
         private void Awake()
         {
@@ -66,6 +68,8 @@ namespace Shrodinger
             cloneSpawn = Resources.Load<AudioClip>("player_copied");
             cloneLost = Resources.Load<AudioClip>("player_uncopied");
             spotted = Resources.Load<AudioClip>("spotted");
+            dialogOpen = Resources.Load<AudioClip>("ui_tutorial_window_open");
+            dialogClose = Resources.Load<AudioClip>("ui_tutorial_window_close");
         }
 
         private void OnDestroy()
@@ -109,6 +113,16 @@ namespace Shrodinger
         public void PlaySpotted()
         {
             PlaySfx(spotted);
+        }
+
+        public void PlayDialogOpen()
+        {
+            PlaySfx(dialogOpen);
+        }
+
+        public void PlayDialogClose()
+        {
+            PlaySfx(dialogClose);
         }
 
         private void PlayMusic(AudioClip clip)

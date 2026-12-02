@@ -150,6 +150,22 @@
     background-color: rgb(251, 146, 60);
 }
 
+.editor__object--dialog {
+    background-color: rgba(167, 139, 250, 0.8);
+}
+
+.editor__object--unplaced {
+    background-color: rgba(251, 191, 36, 0.9);
+    border-color: rgb(255, 255, 255);
+}
+
+.editor__dialog-label {
+    color: rgb(255, 255, 255);
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
 .editor__object--selected {
     border-color: rgb(255, 255, 255);
     border-width: 3px;

@@ -22,7 +22,8 @@ namespace Shrodinger
             Field,
             Switch,
             Plate,
-            Door
+            Door,
+            Dialog
         }
 
         private sealed class Item
@@ -31,7 +32,20 @@ namespace Shrodinger
             public int Index;
             public Rect Rect;
             public ObserverDefinition Observer;
+            public DialogDefinition Dialog;
+            public bool Unplaced;
         }
+
+        private sealed class Snapshot
+        {
+            public List<LevelDefinition> Levels;
+            public LevelDefinition Working;
+            public int SelectedIndex;
+            public Tool? SelectedKind;
+            public int SelectedItemIndex;
+        }
+
+        private const int HistoryLimit = 100;
 
         private readonly Action<int> onPlaytest;
         private readonly Action onMenu;
@@ -52,9 +66,14 @@ namespace Shrodinger
         private readonly FloatField observerSpeedField;
         private readonly FloatField observerBxField;
         private readonly FloatField observerByField;
+        private readonly TextField dialogSpeakerField;
+        private readonly DropdownField dialogPortraitField;
+        private readonly TextField dialogTextField;
 
         private readonly List<Item> items = new List<Item>();
         private readonly Dictionary<Item, VisualElement> itemViews = new Dictionary<Item, VisualElement>();
+        private readonly List<Snapshot> undoStack = new List<Snapshot>();
+        private readonly List<Snapshot> redoStack = new List<Snapshot>();
 
         private LevelDefinition working;
         private int selectedIndex;
@@ -67,6 +86,8 @@ namespace Shrodinger
         private Rect dragStartRect;
         private Vector2 dragStartA;
         private Vector2 dragStartB;
+        private bool dragHistoryPushed;
+        private bool restoring;
 
         public EditorScreen(
             VisualTreeAsset asset,
@@ -94,6 +115,20 @@ namespace Shrodinger
             observerSpeedField = Root.Q<FloatField>("editor-observer-speed");
             observerBxField = Root.Q<FloatField>("editor-observer-bx");
             observerByField = Root.Q<FloatField>("editor-observer-by");
+            dialogSpeakerField = Root.Q<TextField>("editor-dialog-speaker");
+            dialogPortraitField = Root.Q<DropdownField>("editor-dialog-portrait");
+            dialogTextField = Root.Q<TextField>("editor-dialog-text");
+
+            if (dialogPortraitField != null)
+            {
+                dialogPortraitField.choices = new List<string> { "БИО", "ИДА" };
+            }
+
+            if (dialogTextField != null)
+            {
+                dialogTextField.multiline = true;
+                dialogTextField.style.height = 90f;
+            }
 
             Bind("editor-back-button", onBack);
             Bind("editor-save-button", SaveLevels);
@@ -112,6 +147,7 @@ namespace Shrodinger
                     return;
                 }
 
+                PushUndo();
                 working.Name = evt.newValue;
                 SetStatus("НЕ СОХРАНЕНО");
             });
@@ -126,6 +162,12 @@ namespace Shrodinger
             observerSpeedField?.RegisterValueChangedCallback(_ => OnObserverFieldChanged());
             observerBxField?.RegisterValueChangedCallback(_ => OnObserverFieldChanged());
             observerByField?.RegisterValueChangedCallback(_ => OnObserverFieldChanged());
+            dialogSpeakerField?.RegisterValueChangedCallback(_ => OnDialogChanged());
+            dialogPortraitField?.RegisterValueChangedCallback(_ => OnDialogChanged());
+            dialogTextField?.RegisterValueChangedCallback(_ => OnDialogChanged());
+
+            Root.focusable = true;
+            Root.RegisterCallback<KeyDownEvent>(OnEditorKeyDown, TrickleDown.TrickleDown);
 
             canvas?.RegisterCallback<PointerDownEvent>(OnCanvasPointerDown);
             canvas?.RegisterCallback<PointerMoveEvent>(OnCanvasPointerMove);
@@ -164,6 +206,24 @@ namespace Shrodinger
             RebuildCanvas();
             RefreshFields();
             base.Show();
+            Root.Focus();
+        }
+
+        public int DialogCountForTests => working?.Dialogs?.Length ?? 0;
+
+        public void AddDialogForTests(Vector2 world)
+        {
+            AddItemAt(Tool.Dialog, world);
+        }
+
+        public void UndoForTests()
+        {
+            Undo();
+        }
+
+        public void RedoForTests()
+        {
+            Redo();
         }
 
         public void SelectLevel(int index)
@@ -198,6 +258,7 @@ namespace Shrodinger
             AddTool("КНОПКА", Tool.Switch);
             AddTool("ПЛИТА", Tool.Plate);
             AddTool("ДВЕРЬ", Tool.Door);
+            AddTool("ДИАЛОГ", Tool.Dialog);
         }
 
         private void AddTool(string label, Tool value)
@@ -315,6 +376,11 @@ namespace Shrodinger
                 AddObserverItem(i, working.Observers[i]);
             }
 
+            for (var i = 0; i < working.Dialogs.Length; i++)
+            {
+                AddDialogItem(i, working.Dialogs[i]);
+            }
+
             AddStartItem();
 
             if (selectedKind.HasValue)
@@ -403,6 +469,37 @@ namespace Shrodinger
             UpdateObserverPath(item);
         }
 
+        private void AddDialogItem(int index, DialogDefinition dialog)
+        {
+            var placed = dialog.Trigger.width > 0f && dialog.Trigger.height > 0f;
+            var rect = placed
+                ? dialog.Trigger
+                : new Rect(
+                    working.Room.xMin + 0.5f + (index % 5) * 0.9f,
+                    working.Room.yMin + 0.5f + (index / 5) * 0.9f,
+                    0.8f,
+                    0.8f);
+
+            var item = new Item
+            {
+                Kind = Tool.Dialog,
+                Index = index,
+                Rect = rect,
+                Dialog = dialog,
+                Unplaced = !placed
+            };
+            items.Add(item);
+
+            var view = CreateRectView(item, RectClass(Tool.Dialog));
+            var label = new Label("ДИАЛОГ");
+            label.AddToClassList("editor__dialog-label");
+            label.pickingMode = PickingMode.Ignore;
+            view.Add(label);
+            view.EnableInClassList("editor__object--unplaced", item.Unplaced);
+            itemViews[item] = view;
+            canvas.Add(view);
+        }
+
         private VisualElement CreateRectView(Item item, string kindClass)
         {
             var view = new VisualElement();
@@ -468,6 +565,7 @@ namespace Shrodinger
 
             Select(item);
             dragItem = item;
+            dragHistoryPushed = false;
             dragStartWorld = CanvasToWorld(canvas.WorldToLocal((Vector2)evt.position));
             dragStartRect = item.Rect;
             if (item.Kind == Tool.Observer)
@@ -507,6 +605,12 @@ namespace Shrodinger
                 return;
             }
 
+            if (!dragHistoryPushed)
+            {
+                PushUndo();
+                dragHistoryPushed = true;
+            }
+
             var world = CanvasToWorld(canvas.WorldToLocal((Vector2)evt.position));
             if (resizeItem != null)
             {
@@ -515,6 +619,12 @@ namespace Shrodinger
                 rect.width = Mathf.Max(0.2f, dragStartRect.width + delta.x);
                 rect.height = Mathf.Max(0.2f, dragStartRect.height - delta.y);
                 resizeItem.Rect = rect;
+                resizeItem.Unplaced = false;
+                if (resizeItem.Kind == Tool.Dialog && itemViews.TryGetValue(resizeItem, out var resizeView))
+                {
+                    resizeView.RemoveFromClassList("editor__object--unplaced");
+                }
+
                 ApplyRectStyle(itemViews[resizeItem], rect);
                 RefreshFields();
                 return;
@@ -538,6 +648,12 @@ namespace Shrodinger
             else
             {
                 dragItem.Rect = new Rect(dragStartRect.x + move.x, dragStartRect.y + move.y, dragStartRect.width, dragStartRect.height);
+                dragItem.Unplaced = false;
+                if (dragItem.Kind == Tool.Dialog && itemViews.TryGetValue(dragItem, out var dialogView))
+                {
+                    dialogView.RemoveFromClassList("editor__object--unplaced");
+                }
+
                 ApplyRectStyle(itemViews[dragItem], dragItem.Rect);
             }
 
@@ -553,6 +669,7 @@ namespace Shrodinger
 
             dragItem = null;
             resizeItem = null;
+            dragHistoryPushed = false;
             canvas.ReleasePointer(evt.pointerId);
             SyncItemToDefinition(selected);
             SetStatus("НЕ СОХРАНЕНО");
@@ -560,6 +677,7 @@ namespace Shrodinger
 
         private void AddItemAt(Tool kind, Vector2 world)
         {
+            PushUndo();
             switch (kind)
             {
                 case Tool.Start:
@@ -598,6 +716,20 @@ namespace Shrodinger
                     var newObserverIndex = working.Observers.Length - 1;
                     RebuildCanvas();
                     Select(items.Find(candidate => candidate.Kind == Tool.Observer && candidate.Index == newObserverIndex));
+                    SetStatus("НЕ СОХРАНЕНО");
+                    return;
+                case Tool.Dialog:
+                    AppendDialog(new DialogDefinition
+                    {
+                        HintId = "editor." + Guid.NewGuid().ToString("N"),
+                        Speaker = "БИО",
+                        Portrait = "BioAndroid",
+                        Text = "Новый диалог",
+                        Trigger = new Rect(world.x - 0.6f, world.y - 0.6f, 1.2f, 1.2f)
+                    });
+                    var newDialogIndex = working.Dialogs.Length - 1;
+                    RebuildCanvas();
+                    Select(items.Find(candidate => candidate.Kind == Tool.Dialog && candidate.Index == newDialogIndex));
                     SetStatus("НЕ СОХРАНЕНО");
                     return;
                 case Tool.Goal:
@@ -654,6 +786,11 @@ namespace Shrodinger
             working.Observers = list.ToArray();
         }
 
+        private void AppendDialog(DialogDefinition dialog)
+        {
+            working.Dialogs = Append(working.Dialogs, dialog);
+        }
+
         private static T[] Append<T>(T[] source, T value)
         {
             var result = new T[source.Length + 1];
@@ -685,6 +822,7 @@ namespace Shrodinger
             roomHField?.SetValueWithoutNotify(working.Room.height);
 
             var isObserver = selected?.Kind == Tool.Observer;
+            var isDialog = selected?.Kind == Tool.Dialog;
             var hasRect = selected != null && selected.Kind != Tool.Start && selected.Kind != Tool.Observer;
             xField?.SetEnabled(selected != null);
             yField?.SetEnabled(selected != null);
@@ -695,6 +833,9 @@ namespace Shrodinger
             observerSpeedField?.SetEnabled(isObserver);
             observerBxField?.SetEnabled(isObserver);
             observerByField?.SetEnabled(isObserver);
+            dialogSpeakerField?.SetEnabled(isDialog);
+            dialogPortraitField?.SetEnabled(isDialog);
+            dialogTextField?.SetEnabled(isDialog);
 
             if (selected == null)
             {
@@ -708,6 +849,9 @@ namespace Shrodinger
                 observerSpeedField?.SetValueWithoutNotify(0f);
                 observerBxField?.SetValueWithoutNotify(0f);
                 observerByField?.SetValueWithoutNotify(0f);
+                dialogSpeakerField?.SetValueWithoutNotify(string.Empty);
+                dialogPortraitField?.SetValueWithoutNotify("БИО");
+                dialogTextField?.SetValueWithoutNotify(string.Empty);
                 updatingFields = false;
                 return;
             }
@@ -731,6 +875,20 @@ namespace Shrodinger
                 observerSpeedField?.SetValueWithoutNotify(selected.Observer.Speed);
                 observerBxField?.SetValueWithoutNotify(selected.Observer.B.x);
                 observerByField?.SetValueWithoutNotify(selected.Observer.B.y);
+                dialogSpeakerField?.SetValueWithoutNotify(string.Empty);
+                dialogPortraitField?.SetValueWithoutNotify("БИО");
+                dialogTextField?.SetValueWithoutNotify(string.Empty);
+            }
+            else if (isDialog)
+            {
+                xField?.SetValueWithoutNotify(selected.Rect.x);
+                yField?.SetValueWithoutNotify(selected.Rect.y);
+                wField?.SetValueWithoutNotify(selected.Rect.width);
+                hField?.SetValueWithoutNotify(selected.Rect.height);
+                dialogSpeakerField?.SetValueWithoutNotify(selected.Dialog?.Speaker ?? string.Empty);
+                var portrait = selected.Dialog?.Portrait;
+                dialogPortraitField?.SetValueWithoutNotify(portrait == "VirtualIdol" ? "ИДА" : "БИО");
+                dialogTextField?.SetValueWithoutNotify(selected.Dialog?.Text ?? string.Empty);
             }
             else
             {
@@ -738,6 +896,9 @@ namespace Shrodinger
                 yField?.SetValueWithoutNotify(selected.Rect.y);
                 wField?.SetValueWithoutNotify(selected.Rect.width);
                 hField?.SetValueWithoutNotify(selected.Rect.height);
+                dialogSpeakerField?.SetValueWithoutNotify(string.Empty);
+                dialogPortraitField?.SetValueWithoutNotify("БИО");
+                dialogTextField?.SetValueWithoutNotify(string.Empty);
             }
 
             updatingFields = false;
@@ -750,6 +911,7 @@ namespace Shrodinger
                 return;
             }
 
+            PushUndo();
             if (selected.Kind == Tool.Start)
             {
                 working.Start = new Vector2(xField.value, yField.value);
@@ -770,6 +932,15 @@ namespace Shrodinger
             else
             {
                 selected.Rect = new Rect(xField.value, yField.value, Mathf.Max(0.2f, wField.value), Mathf.Max(0.2f, hField.value));
+                if (selected.Kind == Tool.Dialog)
+                {
+                    selected.Unplaced = false;
+                    if (itemViews.TryGetValue(selected, out var dialogView))
+                    {
+                        dialogView.RemoveFromClassList("editor__object--unplaced");
+                    }
+                }
+
                 SyncItemToDefinition(selected);
                 if (itemViews.TryGetValue(selected, out var view))
                 {
@@ -781,6 +952,26 @@ namespace Shrodinger
             SetStatus("НЕ СОХРАНЕНО");
         }
 
+        private void OnDialogChanged()
+        {
+            if (updatingFields || selected?.Kind != Tool.Dialog || selected.Dialog == null)
+            {
+                return;
+            }
+
+            PushUndo();
+            var dialog = selected.Dialog;
+            if (string.IsNullOrEmpty(dialog.HintId))
+            {
+                dialog.HintId = "editor." + Guid.NewGuid().ToString("N");
+            }
+
+            dialog.Speaker = dialogSpeakerField?.value ?? string.Empty;
+            dialog.Portrait = dialogPortraitField?.value == "ИДА" ? "VirtualIdol" : "BioAndroid";
+            dialog.Text = dialogTextField?.value ?? string.Empty;
+            SetStatus("НЕ СОХРАНЕНО");
+        }
+
         private void OnObserverFieldChanged()
         {
             if (updatingFields || selected?.Kind != Tool.Observer)
@@ -788,6 +979,7 @@ namespace Shrodinger
                 return;
             }
 
+            PushUndo();
             selected.Observer.VisionRange = Mathf.Max(0.5f, observerRangeField.value);
             selected.Observer.VisionAngle = Mathf.Clamp(observerAngleField.value, 5f, 360f);
             selected.Observer.Speed = Mathf.Max(0f, observerSpeedField.value);
@@ -804,6 +996,7 @@ namespace Shrodinger
                 return;
             }
 
+            PushUndo();
             working.Room = new Rect(
                 working.Room.xMin,
                 working.Room.yMin,
@@ -820,6 +1013,7 @@ namespace Shrodinger
                 return;
             }
 
+            PushUndo();
             switch (selected.Kind)
             {
                 case Tool.Wall:
@@ -842,6 +1036,9 @@ namespace Shrodinger
                     break;
                 case Tool.Observer:
                     working.Observers = RemoveAt(working.Observers, selected.Index);
+                    break;
+                case Tool.Dialog:
+                    working.Dialogs = RemoveAt(working.Dialogs, selected.Index);
                     break;
             }
 
@@ -904,6 +1101,22 @@ namespace Shrodinger
                 case Tool.Goal:
                     working.Goal = item.Rect;
                     break;
+                case Tool.Dialog:
+                    var dialog = working.Dialogs[item.Index];
+                    if (item.Unplaced)
+                    {
+                        dialog.Trigger = Rect.zero;
+                    }
+                    else
+                    {
+                        dialog.Trigger = item.Rect;
+                        if (string.IsNullOrEmpty(dialog.HintId))
+                        {
+                            dialog.HintId = "editor." + Guid.NewGuid().ToString("N");
+                        }
+                    }
+
+                    break;
             }
         }
 
@@ -925,6 +1138,7 @@ namespace Shrodinger
         private void NewLevel()
         {
             CommitWorking();
+            PushUndo();
             var level = LevelCatalog.CreateBlank();
             var levels = LevelRepository.Database.Levels;
             levels.Insert(selectedIndex + 1, level);
@@ -941,6 +1155,7 @@ namespace Shrodinger
         private void DuplicateLevel()
         {
             CommitWorking();
+            PushUndo();
             var levels = LevelRepository.Database.Levels;
             var copy = LevelRepository.Get(selectedIndex).Clone();
             copy.Name += " КОПИЯ";
@@ -964,6 +1179,8 @@ namespace Shrodinger
                 return;
             }
 
+            CommitWorking();
+            PushUndo();
             levels.RemoveAt(selectedIndex);
             selectedIndex = Mathf.Clamp(selectedIndex, 0, levels.Count - 1);
             working = LevelRepository.Get(selectedIndex).Clone();
@@ -986,6 +1203,7 @@ namespace Shrodinger
                 return;
             }
 
+            PushUndo();
             (levels[selectedIndex], levels[target]) = (levels[target], levels[selectedIndex]);
             selectedIndex = target;
             working = levels[selectedIndex].Clone();
@@ -1010,6 +1228,132 @@ namespace Shrodinger
             }
         }
 
+        private Snapshot CaptureSnapshot()
+        {
+            return new Snapshot
+            {
+                Levels = LevelRepository.Database.Levels.Select(level => level.Clone()).ToList(),
+                Working = working?.Clone(),
+                SelectedIndex = selectedIndex,
+                SelectedKind = selected?.Kind,
+                SelectedItemIndex = selected?.Index ?? 0
+            };
+        }
+
+        private void PushUndo()
+        {
+            if (restoring)
+            {
+                return;
+            }
+
+            undoStack.Add(CaptureSnapshot());
+            if (undoStack.Count > HistoryLimit)
+            {
+                undoStack.RemoveAt(0);
+            }
+
+            redoStack.Clear();
+        }
+
+        private void Undo()
+        {
+            if (undoStack.Count == 0)
+            {
+                SetStatus("БОЛЬШЕ НЕЧЕГО ОТМЕНЯТЬ");
+                return;
+            }
+
+            var snapshot = undoStack[undoStack.Count - 1];
+            undoStack.RemoveAt(undoStack.Count - 1);
+            redoStack.Add(CaptureSnapshot());
+            if (redoStack.Count > HistoryLimit)
+            {
+                redoStack.RemoveAt(0);
+            }
+
+            RestoreSnapshot(snapshot);
+            SetStatus("ОТМЕНА");
+        }
+
+        private void Redo()
+        {
+            if (redoStack.Count == 0)
+            {
+                SetStatus("БОЛЬШЕ НЕЧЕГО ПОВТОРЯТЬ");
+                return;
+            }
+
+            var snapshot = redoStack[redoStack.Count - 1];
+            redoStack.RemoveAt(redoStack.Count - 1);
+            undoStack.Add(CaptureSnapshot());
+            if (undoStack.Count > HistoryLimit)
+            {
+                undoStack.RemoveAt(0);
+            }
+
+            RestoreSnapshot(snapshot);
+            SetStatus("ПОВТОР");
+        }
+
+        private void RestoreSnapshot(Snapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                return;
+            }
+
+            restoring = true;
+            LevelRepository.SetLevels(snapshot.Levels.Select(level => level.Clone()).ToList());
+            selectedIndex = Mathf.Clamp(snapshot.SelectedIndex, 0, Mathf.Max(0, LevelRepository.Count - 1));
+            working = snapshot.Working?.Clone() ?? LevelCatalog.CreateBlank();
+            working.EnsureCollections();
+            selected = null;
+            nameField?.SetValueWithoutNotify(working.Name);
+            RebuildLevelList();
+            RebuildCanvas();
+
+            if (snapshot.SelectedKind.HasValue)
+            {
+                selected = items.FirstOrDefault(item =>
+                    item.Kind == snapshot.SelectedKind.Value && item.Index == snapshot.SelectedItemIndex);
+                if (selected != null)
+                {
+                    Select(selected);
+                }
+            }
+
+            RefreshFields();
+            restoring = false;
+            LevelRepository.Save();
+        }
+
+        private void OnEditorKeyDown(KeyDownEvent evt)
+        {
+            if (restoring || evt == null)
+            {
+                return;
+            }
+
+            if (!evt.ctrlKey && !evt.commandKey)
+            {
+                return;
+            }
+
+            if (evt.keyCode == KeyCode.Z)
+            {
+                evt.StopPropagation();
+                evt.PreventDefault();
+                Undo();
+            }
+            else if (evt.keyCode == KeyCode.Y)
+            {
+                evt.StopPropagation();
+                evt.PreventDefault();
+                Redo();
+            }
+        }
+
         private void SetStatus(string message)
         {
             if (status != null)
@@ -1031,6 +1375,7 @@ namespace Shrodinger
                 Tool.Switch => "КНОПКА ПОЛЯ",
                 Tool.Plate => "НАЖИМНАЯ ПЛИТА",
                 Tool.Door => "ДВЕРЬ",
+                Tool.Dialog => "ДИАЛОГ",
                 _ => "ОБЪЕКТ"
             };
         }
@@ -1046,6 +1391,7 @@ namespace Shrodinger
                 Tool.Switch => "editor__object--switch",
                 Tool.Plate => "editor__object--plate",
                 Tool.Door => "editor__object--door",
+                Tool.Dialog => "editor__object--dialog",
                 _ => "editor__object--wall"
             };
         }

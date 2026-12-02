@@ -30,7 +30,7 @@
 
                 <ui:Label text="ИНСТРУМЕНТ" class="editor__section" />
                 <ui:VisualElement name="editor-tools" class="editor__tools" />
-                <ui:Label name="editor-help" text="Клик по полю — добавить объект. Тяни объект, чтобы двигать; уголок — размер." class="editor__help" />
+                <ui:Label name="editor-help" text="Клик по полю — добавить объект. Тяни объект, чтобы двигать; уголок — размер. Жёлтые ДИАЛОГИ — ещё не размещены. Ctrl+Z / Ctrl+Y — отмена/повтор." class="editor__help" />
             </ui:ScrollView>
 
             <ui:VisualElement name="editor-canvas-wrap" class="editor__canvas-wrap">
@@ -56,6 +56,11 @@
                 <ui:FloatField name="editor-observer-speed" label="СКОРОСТЬ" class="editor__field" />
                 <ui:FloatField name="editor-observer-bx" label="ПУТЬ B X" class="editor__field" />
                 <ui:FloatField name="editor-observer-by" label="ПУТЬ B Y" class="editor__field" />
+
+                <ui:Label text="ДИАЛОГ" class="editor__section" />
+                <ui:TextField name="editor-dialog-speaker" label="ИМЯ" class="editor__field" />
+                <ui:DropdownField name="editor-dialog-portrait" label="ПЕРСОНАЖ" class="editor__field" />
+                <ui:TextField name="editor-dialog-text" label="ТЕКСТ" class="editor__field" />
             </ui:ScrollView>
         </ui:VisualElement>
     </ui:VisualElement>

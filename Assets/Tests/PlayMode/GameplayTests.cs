@@ -93,6 +93,30 @@ namespace Shrodinger.Tests
         }
 
         [UnityTest]
+        public IEnumerator EditorUndoRedoRestoresDialogChanges()
+        {
+            yield return null;
+            var bootstrap = GameBootstrap.Instance;
+            Assert.IsNotNull(bootstrap);
+            bootstrap.ShowEditor();
+            yield return null;
+            bootstrap.UI.Editor.SelectLevel(0);
+
+            var before = bootstrap.UI.Editor.DialogCountForTests;
+            bootstrap.UI.Editor.AddDialogForTests(new Vector2(0f, 0f));
+            Assert.AreEqual(before + 1, bootstrap.UI.Editor.DialogCountForTests);
+
+            bootstrap.UI.Editor.UndoForTests();
+            Assert.AreEqual(before, bootstrap.UI.Editor.DialogCountForTests);
+
+            bootstrap.UI.Editor.RedoForTests();
+            Assert.AreEqual(before + 1, bootstrap.UI.Editor.DialogCountForTests);
+
+            bootstrap.UI.Editor.UndoForTests();
+            Assert.AreEqual(before, bootstrap.UI.Editor.DialogCountForTests);
+        }
+
+        [UnityTest]
         public IEnumerator AudioAssetsLoad()
         {
             yield return null;
@@ -260,7 +284,11 @@ namespace Shrodinger.Tests
             var bootstrap = GameBootstrap.Instance;
             Assert.IsNotNull(bootstrap);
             Assert.GreaterOrEqual(LevelCatalog.Get(0).Dialogs.Length, 3);
-            var hintKey = LevelCatalog.Get(0).Dialogs[0].SeenKey;
+            var level = LevelCatalog.Get(0);
+            var firstDialog = level.Dialogs[0];
+            var previousTrigger = firstDialog.Trigger;
+            firstDialog.Trigger = LevelDefinition.At(level.Start.x, level.Start.y, 2f, 2f);
+            var hintKey = firstDialog.SeenKey;
             var previouslySeen = PlayerPrefs.HasKey(hintKey);
             PlayerPrefs.DeleteKey(hintKey);
             try
@@ -287,6 +315,7 @@ namespace Shrodinger.Tests
             }
             finally
             {
+                firstDialog.Trigger = previousTrigger;
                 if (previouslySeen) PlayerPrefs.SetInt(hintKey, 1);
                 else PlayerPrefs.DeleteKey(hintKey);
                 PlayerPrefs.Save();

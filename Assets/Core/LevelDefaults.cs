@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Shrodinger
@@ -65,28 +65,28 @@ namespace Shrodinger
                         HintId = "corridor.split",                        Speaker = "БИО • АВАРИЙНАЯ СВЯЗЬ",
                         Portrait = "BioAndroid",
                         Text = "Я Био, инженер станции «Кот». После аварии реактор оставил тебя в двух состояниях. Коснись внутренней стены. Основа останется здесь, а копия сможет проходить только сквозь эту стену.",
-                        Trigger = LevelDefinition.At(-6.5f, 0f, 3.5f, 4f)
+                        Trigger = Rect.zero
                     },
                     new DialogDefinition
                     {
                         HintId = "corridor.observer",                        Speaker = "ИДА • ВНУТРЕННЯЯ СЕТЬ",
                         Portrait = "VirtualIdol",
                         Text = "Я Ида. Раньше вела эфиры станции, теперь перехватила камеры. Видишь сектор обзора патруля? Если он заметит одно из тел, останется именно оно. Пока вас двое, новую копию создать нельзя.",
-                        Trigger = LevelDefinition.At(0.9f, 0f, 1.8f, 2.5f)
+                        Trigger = Rect.zero
                     },
                     new DialogDefinition
                     {
                         HintId = "corridor.field",                        Speaker = "БИО • АВАРИЙНАЯ СВЯЗЬ",
                         Portrait = "BioAndroid",
                         Text = "Бирюзовое поле впереди тоже схлопнет пару. Если пройдёшь его копией, продолжишь с её позиции. Кнопка в нижней части отсека отключает поле.",
-                        Trigger = LevelDefinition.At(1.8f, 0f, 1.2f, 3f)
+                        Trigger = Rect.zero
                     },
                     new DialogDefinition
                     {
                         HintId = "corridor.exit",                        Speaker = "ИДА • ВНУТРЕННЯЯ СЕТЬ",
                         Portrait = "VirtualIdol",
                         Text = "Жёлтый портал ведёт в следующий отсек. Держись подальше от красных панелей и не выходи в сектор патруля, если хочешь сохранить пару. Увидимся по ту сторону.",
-                        Trigger = LevelDefinition.At(4.5f, 0f, 1.4f, 3.2f)
+                        Trigger = Rect.zero
                     }
                 }
             };
@@ -148,21 +148,21 @@ namespace Shrodinger
                         HintId = "labyrinth.start",                        Speaker = "БИО",
                         Portrait = "BioAndroid",
                         Text = "Новая лаборатория — новые детекторы. Держись подальше от наблюдателей.",
-                        Trigger = LevelDefinition.At(-6.5f, -3.5f, 3f, 3f)
+                        Trigger = Rect.zero
                     },
                     new DialogDefinition
                     {
                         HintId = "labyrinth.plate",                        Speaker = "БИО",
                         Portrait = "BioAndroid",
                         Text = "Нажимная плита открывает дверь. Дверь не даёт нам уйти в суперпозицию.",
-                        Trigger = LevelDefinition.At(-2.5f, -3.4f, 2f, 2f)
+                        Trigger = Rect.zero
                     },
                     new DialogDefinition
                     {
                         HintId = "labyrinth.observer",                        Speaker = "ИДА",
                         Portrait = "VirtualIdol",
                         Text = "Если наблюдатель заметит любого из нас, останется только тот, кого он увидел.",
-                        Trigger = LevelDefinition.At(1.5f, 3.4f, 2.5f, 2f)
+                        Trigger = Rect.zero
                     }
                 }
             };
@@ -223,10 +223,11 @@ namespace Shrodinger
                         HintId = "airlock.start",                        Speaker = "ИДА",
                         Portrait = "VirtualIdol",
                         Text = "Последний рубеж лаборатории. Наблюдатели повсюду, но у нас ещё есть шанс проскользнуть.",
-                        Trigger = LevelDefinition.At(-6f, 0f, 3f, 3f)
+                        Trigger = Rect.zero
                     }
                 }
             };
         }
     }
 }
+

@@ -2,9 +2,10 @@
 
 ## Репозиторий сейчас
 - Unity **6000.4.6f1**, 2D + URP 17.4 (`Assets/Settings/Renderer2D.asset`), UI Toolkit, Input System 1.19.
-- Реализованы 9 экранов, 3 уровня, механика клона, наблюдатель, поле запутанности, нажимная плита/дверь, диалоги-туториал и редактор уровней. Есть 14 PlayMode-тестов в `Assets/Tests/PlayMode/`; последний прогон — 14/14 passed.
+- Реализованы 9 экранов, 3 уровня, механика клона, наблюдатель, поле запутанности, нажимная плита/дверь, диалоги-туториал и редактор уровней. Есть 16 PlayMode-тестов в `Assets/Tests/PlayMode/`; последний прогон — 16/16 passed.
 - Вся игра стартует из `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), но игровые объекты, уровни и UI создаются в рантайме из `GameBootstrap`. Сцена почти пустая — это нормально.
-- Уровни — данные `LevelRepository`/`LevelDefaults`; редактор сохраняет их в `Assets/Resources/Levels/levels.json` (в Editor), в билде — в `Application.persistentDataPath`.
+- Уровни — данные `LevelRepository`/`LevelDefaults`; редактор сохраняет их в `Assets/Resources/Levels/levels.json` (в Editor), в билде — в `Application.persistentDataPath`. Файл `levels.json` — рабочая база уровней и коммитится.
+- **UI заморожен**: главные экраны (меню, HUD, пауза, диалог, настройки, выбор уровня и т.п.) больше не переделывать. UI-правки допустимы только в редакторе уровней (`Assets/UI/Screens/Editor/`).
 - `SampleScene` — единственная сцена в Build Settings; `TestScene` не в Build Settings и не является рабочей.
 - Открывать проект только редактором **6000.4.6f1**: `C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe`. Рядом стоит 6000.4.0f1 — не использовать: проект уже сохранён в 6000.4.6f1, другая версия создаст лишние изменения.
 - Ветка `main`, remote `origin` = GitHub. `Library/`, `Logs/`, `UserSettings/`, `Temp/`, `*.sln`, `*.csproj` генерируются и не коммитятся.
@@ -37,16 +38,19 @@
 - Наблюдатель патрулирует A→B, видит игроков в конусе и через стены не видит. При обнаружении остаётся только замеченный игрок, остальные удаляются.
 - Поле запутанности оставляет активное тело и схлопывает пару; кнопка выключает все поля. Плита открывает дверь; дверь не считается стеной и не создаёт клона.
 - Диалоги-туториал хранятся в `LevelDefinition.Dialogs` и триггерятся зонами. Необязательное поле `Portrait` указывает на текстуру из `Resources/Portraits`.
+- Старые захардкоженные триггеры диалогов удалены: в `LevelDefaults` и `levels.json` у диалогов `Trigger = Rect.zero`, `LevelRuntime` такие записи пропускает. В редакторе они показаны жёлтыми неразмещёнными объектами; перетаскивание задаёт зону.
+- В редакторе есть инструмент `ДИАЛОГ`: текст, имя говорящего и выбор персонажа (`БИО`/`ИДА`, портреты `BioAndroid`/`VirtualIdol`). Ctrl+Z/Ctrl+Y — отмена/повтор, история до 100 шагов.
 
 ## Разделение ответственности
 - UI и gameplay не смешивать: UI-контроллеры не спавнят клона и не трогают физику; gameplay не ссылается на UXML/USS. Связь — через события `GameUI` (`PlayRequested`, `LevelRequested`, `PauseRequested` и т.п.).
 - `Assets/Core/` — `GamePhase`, `LevelDefinition`, `LevelRepository`/`LevelDefaults`, `ObserverDefinition`, `DialogDefinition`.
 - `Assets/Gameplay/` — `GameBootstrap` (состояния/навигация), `Player/`, `Level/` (стены, цели, двери, плиты, поля, наблюдатели, диалоговые триггеры, тайлы).
 - `Assets/UI/` — `GameUI`, `ScreenBase`, `Screens/<Screen>/` с C#-контроллером и `Resources/Screen_<Screen>.uxml/.uss`. Общие стили — `Assets/UI/Common/Resources/Theme.tss`, шрифт — `Assets/UI/Common/Resources/Fonts/`.
-- `Assets/Audio/AudioManager.cs` — музыка/UI/игровые звуки. Аудио лежит в `Assets/Music/Resources/` и `Assets/Sounds/Resources/`, загружается по имени через `Resources.Load<AudioClip>`.
+- `Assets/Audio/AudioManager.cs` — музыка/UI/игровые звуки, включая открытие/закрытие туториала. Аудио лежит в `Assets/Music/Resources/` и `Assets/Sounds/Resources/`, загружается по имени через `Resources.Load<AudioClip>`.
 - Не создавать отдельную сцену под каждый экран или уровень: меню/пауза/проигрыш/выбор/переход/диалог/редактор — UI Toolkit-панели, уровни — данные `LevelRepository`, пересоздаются в рантайме.
 - Тайлы уровней — `Assets/Art/SciFiDungeon/Resources/SciFiDungeon/SciFiDungeon.png`; новые уровни строить через существующие спрайты `Floor_Panel`, `Wall_Top`, `Amber_*`, `Red_*` из `LevelRuntime`.
-- Редактор: `EditorScreen` + `EditorScreen.uxml`; объекты двигаются мышью, размер — уголком, порядок/имя/удаление уровней — в левой панели, сохранение — `Сохранить`. Не ломать JSON-формат `LevelDatabase`.
+- Редактор: `EditorScreen` + `EditorScreen.uxml`; объекты двигаются мышью, размер — уголком, порядок/имя/удаление уровней — в левой панели, сохранение — `Сохранить`. Не ломать JSON-формат `LevelDatabase` и не удалять `levels.json` без бэкапа.
+- Undo/redo редактора — snapshot всего `LevelDatabase` + текущего уровня, лимит 100; не добавляй изменения в обход `PushUndo()`.
 
 ## Unity-правила
 - Только UI Toolkit. `com.unity.ugui` в manifest — шаблонная зависимость; Canvas/uGUI/TextMeshPro не использовать.
@@ -67,7 +71,7 @@
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe" -batchmode -projectPath "C:\Users\1\Documents\Общие\Проекты\Unity\Shrodinger" -runTests -testPlatform PlayMode -testResults "Logs/playmode-results.xml" -logFile "Logs/agent-test.log"
 ```
-- Тесты покрывают: 8 экранов, аудио, редактор, клона/заморозку, наблюдателя, поле, плиту/дверь, границы, диалоги, JSON-раундтрип и переход уровней.
+- Тесты покрывают: 9 экранов, аудио, редактор/undo-redo, клона/заморозку, наблюдателя, поле, плиту/дверь, границы, диалоги, JSON-раундтрип и переход уровней.
 - Минимальный ручной сценарий: меню -> выбор уровня -> диалоги -> касание стены -> наблюдатель/поле -> пауза -> проигрыш -> переход.
 - Логи: `Logs/agent-test.log`, `Logs/playmode-results.xml`, `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
 

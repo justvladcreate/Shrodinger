@@ -578,6 +578,7 @@ namespace Shrodinger
         {
             PlayerPrefs.SetInt(definition.SeenKey, 1);
             PlayerPrefs.Save();
+            audioManager?.PlayDialogOpen();
             dialogOpen = true;
             Phase = GamePhase.Dialog;
             Time.timeScale = 0f;
@@ -601,6 +602,7 @@ namespace Shrodinger
             dialogOpen = false;
             Phase = GamePhase.Playing;
             Time.timeScale = 1f;
+            audioManager?.PlayDialogClose();
             ui.HideDialog();
         }
 
