@@ -2,8 +2,8 @@
 
 ## Репозиторий сейчас
 - Unity **6000.4.6f1**, 2D + URP 17.4 (`Assets/Settings/Renderer2D.asset`), UI Toolkit, Input System 1.19.
-- Кода, UI, prefab'ов и тестов ещё нет. Есть только шаблонная сцена `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), `Assets/InputSystem_Actions.inputactions` и настройки URP.
-- `SampleScene` — единственная сцена в Build Settings и текущая главная сцена. Механику делать в ней.
+- Кода, UI, prefab'ов и тестов ещё нет. Есть шаблонная сцена `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), служебная `Assets/Scenes/TestScene.unity`, `Assets/InputSystem_Actions.inputactions` и настройки URP.
+- `SampleScene` — единственная сцена в Build Settings и текущая главная сцена. Механику делать в ней; `TestScene` не в Build Settings и не является рабочей.
 - Открывать проект только редактором **6000.4.6f1**: `C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe`. Рядом стоит 6000.4.0f1 — не использовать: проект уже сохранён в 6000.4.6f1, другая версия создаст лишние изменения.
 - Ветка `main`, remote `origin` = GitHub. `Library/`, `Logs/`, `UserSettings/`, `Temp/`, `*.sln`, `*.csproj` генерируются и не коммитятся.
 
