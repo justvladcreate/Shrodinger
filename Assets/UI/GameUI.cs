@@ -24,6 +24,7 @@ namespace Shrodinger
 
         public VisualElement Root { get; private set; }
         public EditorScreen Editor => editor;
+        public bool HasEditor => editor != null;
         public Vector2 TouchMove => hud.TouchMove;
 
         private MenuScreen menu;
@@ -124,11 +125,15 @@ namespace Shrodinger
             dialog = new DialogScreen(
                 LoadScreen("Screen_Dialog"),
                 () => DialogNextRequested?.Invoke());
-            editor = new EditorScreen(
-                LoadScreen("Screen_Editor"),
-                () => MenuRequested?.Invoke(),
-                index => LevelRequested?.Invoke(index),
-                () => BackRequested?.Invoke());
+            var editorAsset = LoadScreen("Screen_Editor");
+            if (editorAsset != null)
+            {
+                editor = new EditorScreen(
+                    editorAsset,
+                    () => MenuRequested?.Invoke(),
+                    index => LevelRequested?.Invoke(index),
+                    () => BackRequested?.Invoke());
+            }
 
             Root.Add(menu.Root);
             Root.Add(levelSelect.Root);
@@ -138,7 +143,10 @@ namespace Shrodinger
             Root.Add(lose.Root);
             Root.Add(transition.Root);
             Root.Add(dialog.Root);
-            Root.Add(editor.Root);
+            if (editor != null)
+            {
+                Root.Add(editor.Root);
+            }
 
             Root.RegisterCallback<PointerDownEvent>(
                 evt =>
@@ -211,7 +219,7 @@ namespace Shrodinger
             hud.ClearTouchMove();
             menu.Hide();
             levelSelect.Hide();
-            editor.Hide();
+            editor?.Hide();
             pause.Hide();
             lose.Hide();
             transition.Hide();
@@ -226,6 +234,11 @@ namespace Shrodinger
 
         public void ShowEditor()
         {
+            if (editor == null)
+            {
+                return;
+            }
+
             HideAll();
             editor.Show();
         }
@@ -264,7 +277,7 @@ namespace Shrodinger
             lose.Hide();
             transition.Hide();
             dialog.Hide();
-            editor.Hide();
+            editor?.Hide();
         }
 
         private static VisualTreeAsset LoadScreen(string name)

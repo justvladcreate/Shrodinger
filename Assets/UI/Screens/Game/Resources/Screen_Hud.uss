@@ -10,19 +10,23 @@
     margin-left: auto;
 }
 
-.touch-pad {
-    align-items: center;
+.touch-joystick {
+    width: 230px;
+    height: 230px;
+    border-radius: 999px;
+    background-color: rgba(18, 30, 32, 0.58);
+    border-width: 3px;
+    border-color: rgba(246, 192, 91, 0.55);
 }
 
-.touch-row {
-    flex-direction: row;
-}
-
-.touch-key {
-    width: 88px;
-    height: 88px;
-    margin: 4px;
-    color: rgb(244, 227, 181);
-    -unity-text-align: middle-center;
-    font-size: 30px;
+.touch-joystick__knob {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    left: 67px;
+    top: 67px;
+    border-radius: 999px;
+    background-color: rgba(246, 192, 91, 0.78);
+    border-width: 2px;
+    border-color: rgba(255, 246, 218, 0.9);
 }

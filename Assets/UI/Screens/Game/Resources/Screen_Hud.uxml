@@ -11,15 +11,8 @@
             <ui:Button name="hud-pause-button" text="ПАУЗА" class="button button--small bunker-button" />
         </ui:VisualElement>
         <ui:VisualElement class="hud__bottom">
-            <ui:VisualElement name="touch-pad" class="touch-pad">
-                <ui:VisualElement class="touch-row">
-                    <ui:Label name="touch-up" text="▲" class="bunker-button touch-key" picking-mode="Position" />
-                </ui:VisualElement>
-                <ui:VisualElement class="touch-row">
-                    <ui:Label name="touch-left" text="◀" class="bunker-button touch-key" picking-mode="Position" />
-                    <ui:Label name="touch-down" text="▼" class="bunker-button touch-key" picking-mode="Position" />
-                    <ui:Label name="touch-right" text="▶" class="bunker-button touch-key" picking-mode="Position" />
-                </ui:VisualElement>
+            <ui:VisualElement name="touch-joystick" class="touch-joystick">
+                <ui:VisualElement name="touch-joystick-knob" class="touch-joystick__knob" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:Label name="hud-clone-count" text="СТАБИЛЬНАЯ ФАЗА" class="hud__clones bunker-status" />
         </ui:VisualElement>

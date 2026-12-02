@@ -5,7 +5,7 @@
 - Реализованы 9 экранов, 3 уровня, механика клона, наблюдатель, поле запутанности, нажимная плита/дверь, диалоги-туториал и редактор уровней. Есть 18 PlayMode-тестов в `Assets/Tests/PlayMode/`; последний прогон — 18/18 passed.
 - Вся игра стартует из `Assets/Scenes/SampleScene.unity` (ортокамера + Global Light 2D), но игровые объекты, уровни и UI создаются в рантайме из `GameBootstrap`. Сцена почти пустая — это нормально.
 - Уровни — данные `LevelRepository`/`LevelDefaults`; редактор сохраняет их в `Assets/Resources/Levels/levels.json` (в Editor), в билде — в `Application.persistentDataPath`. Файл `levels.json` — рабочая база уровней и коммитится.
-- **UI заморожен**: главные экраны (меню, HUD, пауза, диалог, настройки, выбор уровня и т.п.) больше не переделывать. UI-правки допустимы только в редакторе уровней (`Assets/UI/Screens/Editor/`).
+- **UI заморожен**: главные экраны (меню, HUD, пауза, диалог, настройки, выбор уровня и т.п.) больше не переделывать. UI-правки допустимы только в редакторе уровней (`Assets/UI/Screens/LevelEditor/`). Папка **не должна** называться `Editor`: Unity считает такие папки editor-only и вырезает их ассеты из билда (именно из-за этого экран редактора отсутствовал в APK).
 - `SampleScene` — единственная сцена в Build Settings; `TestScene` не в Build Settings и не является рабочей.
 - Открывать проект только редактором **6000.4.6f1**: `C:\Program Files\Unity\Hub\Editor\6000.4.6f1\Editor\Unity.exe`. Рядом стоит 6000.4.0f1 — не использовать: проект уже сохранён в 6000.4.6f1, другая версия создаст лишние изменения.
 - Ветка `main`, remote `origin` = GitHub. `Library/`, `Logs/`, `UserSettings/`, `Temp/`, `*.sln`, `*.csproj` генерируются и не коммитятся.
@@ -71,6 +71,13 @@
 - Serialization Mode = Force Text. Для каждого ассета обязателен `.meta`; не удалять и не пересоздавать существующие `.meta`.
 - Сцены/prefab'ы создавать через Unity Editor или Editor-скрипт. UXML/USS — текстовые ассеты, их можно писать напрямую, но проверять импорт. YAML править только точечно, сохраняя GUID/fileID.
 - Не запускать `dotnet build`/`dotnet test`: `Shrodinger.sln` — пустая заглушка без проектов, сборка и тесты только через Unity. Runtime-код — в `Assets/Shrodinger.Runtime.asmdef`, тесты — в отдельном asmdef.
+- Мобильное управление: на устройствах с тачем HUD показывает джойстик (`touch-joystick`/`touch-joystick-knob` в `Screen_Hud.uxml`, логика — `HudScreen`). Направление читается через `GameUI.TouchMove` и суммируется с `GameInput.Move`. Остальные кнопки — обычные UI Toolkit `Button`, они работают и от тача; не добавляй клавиатурных shortcut'ов, без которых экран не пройти.
+
+## Платформы и сборка
+- Скрипт сборки — `Assets/Editor/BuildScript.cs` (asmdef `Shrodinger.Editor`, только Editor). Меню `Shrodinger/Build/Windows` и `Shrodinger/Build/Android APK`; из CLI — `-executeMethod Shrodinger.EditorTools.BuildScript.BuildWindows` / `.BuildAndroid`.
+- Результаты: `Builds/Windows/Shrodinger.exe` и `Builds/Android/Shrodinger.apk`; папка `Builds/` в `.gitignore`, билды не коммитить.
+- Android: IL2CPP, ARM64, landscape-only, package `com.shrodinger.game`; нужен модуль Unity `Android Build Support` (SDK/NDK/OpenJDK). Первая сборка IL2CPP долгая, повторная — быстрее.
+- Перед сборкой не забывай, что `levels.json` в Editor берётся из `Assets/Resources/Levels/`, а в билде — из `Application.persistentDataPath`.
 
 ## Проверка
 - Проверять в Unity Editor. На одно завершённое изменение — **один** прогон проверки; не гонять тесты повторно.

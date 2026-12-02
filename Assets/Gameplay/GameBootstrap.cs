@@ -220,6 +220,11 @@ namespace Shrodinger
 
         public void ShowEditor()
         {
+            if (!ui.HasEditor)
+            {
+                return;
+            }
+
             DestroyLevel();
             Time.timeScale = 1f;
             testMoveInput = null;
